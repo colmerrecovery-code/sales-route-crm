@@ -1,0 +1,20 @@
+/* GoMichi's legal pages: a plain, well-set document, easy to read on a phone. */
+:root{color-scheme:light dark;--bg:#ffffff;--ink:#0f1f1a;--mute:#4d5f58;--line:#d3ddd8;--g:#00463c;--soft:#f1f7f3}
+@media(prefers-color-scheme:dark){:root{--bg:#0c1613;--ink:#eef5f1;--mute:#a8bab2;--line:#2c4a40;--g:#e6f5c8;--soft:#13201c}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:#00463c;color:#fff;padding:24px max(5vw,16px)}
+header .in,main{max-width:760px;margin:0 auto}
+header a{color:#e6f5c8;font-weight:600;text-decoration:none}
+h1{font-size:clamp(30px,6vw,42px);line-height:1.1;letter-spacing:-.02em;margin:8px 0 4px}
+header p{margin:0;color:#e6f5c8;font-size:15px}
+main{padding:24px max(5vw,16px) 64px}
+h2{font-size:21px;line-height:1.25;margin:32px 0 6px}
+p,li{max-width:68ch}
+ul{padding-left:22px}
+li{margin:4px 0}
+.box{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:16px 0}
+.box p{margin:6px 0}
+a{color:var(--g)}
+.small{font-size:15px;color:var(--mute)}

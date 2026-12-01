@@ -16,6 +16,9 @@ import { pool } from './config/db.js';
 import { runMigrations } from './scripts/migrate.js';
 
 const app = express();
+// Render sits in front of the app; trust it so links built from the request
+// (password-reset emails) use https and the real host name.
+app.set('trust proxy', 1);
 
 /* Helmet's default Content-Security-Policy is img-src 'self' data: and
    default-src 'self'. Map tiles are images fetched from api.mapbox.com, so the
@@ -58,6 +61,8 @@ const SURVEY = fileURLToPath(new URL('./public/survey', import.meta.url));
 app.use('/survey', express.static(SURVEY));
 const POLL = fileURLToPath(new URL('./public/poll', import.meta.url));
 app.use('/poll', express.static(POLL));
+const LEGAL = fileURLToPath(new URL('./public/legal', import.meta.url));
+app.use('/legal', express.static(LEGAL, { extensions: ['html'] }));
 
 /* In production the API also serves the built front end, so the whole app lives
    at one address. That removes the cross-origin setup entirely and gives a

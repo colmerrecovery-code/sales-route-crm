@@ -1,11 +1,25 @@
+import crypto from 'node:crypto';
 import bcrypt from 'bcrypt';
 import { z } from 'zod';
 import * as Users from '../models/users.js';
 import { signToken } from '../middleware/auth.js';
 import { geocode } from '../services/geo.js';
+import { sendMail } from '../services/mail.js';
+import { query } from '../config/db.js';
+
+/* Bump this whenever /legal/terms.html changes in a way people must agree to. */
+export const TERMS_VERSION = '2026-12-01';
 
 export const registerSchema = z.object({
   email: z.string().email(), password: z.string().min(8), full_name: z.string().min(1),
+  accept_terms: z.literal(true, { errorMap: () => ({ message: 'Please agree to the Terms of Service and Privacy Policy' }) }),
+});
+export const passwordSchema = z.object({
+  current_password: z.string().min(1), new_password: z.string().min(8, 'Use at least 8 characters'),
+});
+export const forgotSchema = z.object({ email: z.string().email() });
+export const resetSchema = z.object({
+  token: z.string().min(20).max(200), new_password: z.string().min(8, 'Use at least 8 characters'),
 });
 export const loginSchema = z.object({ email: z.string().email(), password: z.string() });
 
@@ -13,7 +27,66 @@ export async function register(req, res) {
   const { email, password, full_name } = req.body;
   if (await Users.findByEmail(email)) return res.status(409).json({ error: 'An account with that email already exists' });
   const user = await Users.create({ email, full_name, password_hash: await bcrypt.hash(password, 10) });
+  await query('UPDATE users SET terms_accepted_at=now(), terms_version=$2 WHERE id=$1', [user.id, TERMS_VERSION]);
   res.status(201).json({ token: signToken(user), user });
+}
+
+/** Change password while signed in: the current one is asked for first. */
+export async function changePassword(req, res) {
+  const user = await Users.findByEmail(req.user.email);
+  if (!user || !(await bcrypt.compare(req.body.current_password, user.password_hash))) {
+    return res.status(400).json({ error: 'Your current password is not right. Try again.' });
+  }
+  await query('UPDATE users SET password_hash=$2, password_changed_at=now() WHERE id=$1',
+    [user.id, await bcrypt.hash(req.body.new_password, 10)]);
+  res.json({ ok: true });
+}
+
+const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
+const appUrl = (req) => process.env.APP_URL || `${req.protocol}://${req.get('host')}`;
+
+/* "Forgot password?" Always answers the same way, whether or not the email has
+   an account, so the screen cannot be used to find out who uses GoMichi.
+   Allows 3 requests an hour per account, so it cannot be used to flood
+   someone's inbox. */
+export async function forgotPassword(req, res) {
+  const done = () => res.json({ ok: true });
+  const user = await Users.findByEmail(req.body.email);
+  if (!user) return done();
+  const { rows } = await query(
+    `SELECT count(*)::int AS n FROM password_resets WHERE user_id=$1 AND created_at > now() - interval '1 hour'`, [user.id]);
+  if (rows[0].n >= 3) return done();
+  const token = crypto.randomBytes(32).toString('base64url');
+  await query(`INSERT INTO password_resets (user_id, token_hash, expires_at) VALUES ($1, $2, now() + interval '1 hour')`,
+    [user.id, sha(token)]);
+  const link = `${appUrl(req)}/login#reset=${token}`;
+  const first = (user.full_name || '').split(' ')[0] || 'there';
+  await sendMail({
+    to: user.email,
+    subject: 'Reset your GoMichi password',
+    text: `Hi ${first},\n\nSomeone asked to reset the password for your GoMichi account. If it was you, open this link within 1 hour:\n\n${link}\n\nIf it wasn't you, ignore this email and your password stays the same.\n\nGoMichi`,
+    html: `<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5;color:#0f1f1a;max-width:520px">
+      <p>Hi ${first.replace(/[<>&"]/g, '')},</p>
+      <p>Someone asked to reset the password for your GoMichi account. If it was you, press the button within 1 hour.</p>
+      <p><a href="${link}" style="display:inline-block;background:#00463c;color:#ffffff;text-decoration:none;font-weight:bold;padding:14px 24px;border-radius:10px">Reset my password</a></p>
+      <p style="font-size:14px;color:#4d5f58">If it wasn't you, ignore this email and your password stays the same.</p>
+      <p>GoMichi</p></div>`,
+  });
+  done();
+}
+
+/** Set a new password from an emailed link. Each link works once, for 1 hour. */
+export async function resetPassword(req, res) {
+  const { rows } = await query(
+    `SELECT id, user_id FROM password_resets WHERE token_hash=$1 AND used_at IS NULL AND expires_at > now()`,
+    [sha(req.body.token)]);
+  if (!rows[0]) {
+    return res.status(400).json({ error: 'This reset link has expired or was already used. Ask for a new one.' });
+  }
+  await query('UPDATE users SET password_hash=$2, password_changed_at=now() WHERE id=$1',
+    [rows[0].user_id, await bcrypt.hash(req.body.new_password, 10)]);
+  await query('UPDATE password_resets SET used_at=now() WHERE user_id=$1 AND used_at IS NULL', [rows[0].user_id]);
+  res.json({ ok: true });
 }
 
 export async function login(req, res) {

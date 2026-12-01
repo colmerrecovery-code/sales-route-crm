@@ -16,6 +16,9 @@ export default function App() {
   const location = useLocation();
 
   useEffect(() => {
+    /* A password-reset link always lands on the reset form, even if this
+       browser is still signed in as someone. */
+    if (window.location.hash.startsWith('#reset=')) { auth.clear(); return setUser(null); }
     if (!auth.token()) return setUser(null);
     api.me().then(setUser).catch(() => setUser(null));
   }, []);

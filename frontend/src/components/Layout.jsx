@@ -12,6 +12,7 @@ export default function Layout({ user, onSignOut, onUserChange, children }) {
   const [text, setText] = useState(user.home_address || '');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
+  const [pw, setPw] = useState(null);           // null = closed; else { current, next, busy, msg, ok }
 
   /* Every trip is measured from here. With no home base the router quietly
      falls back to whichever customer happens to be first, so distances and
@@ -30,6 +31,19 @@ export default function Layout({ user, onSignOut, onUserChange, children }) {
     } catch (e2) {
       setErr(e2.message || 'Could not find that address. Try adding the city and province.');
     } finally { setBusy(false); }
+  }
+
+  async function savePassword(e) {
+    e.preventDefault();
+    if (pw.next.length < 8) return setPw({ ...pw, msg: 'Use at least 8 characters.', ok: false });
+    setPw({ ...pw, busy: true, msg: null });
+    try {
+      await api.changePassword(pw.current, pw.next);
+      setPw({ current: '', next: '', busy: false, ok: true, msg: 'Password changed.' });
+      setTimeout(() => setPw(null), 2500);
+    } catch (e2) {
+      setPw({ ...pw, busy: false, ok: false, msg: e2.message });
+    }
   }
 
   return (
@@ -65,6 +79,23 @@ export default function Layout({ user, onSignOut, onUserChange, children }) {
                   {user.home_address ? 'Change' : 'Set it'}
                 </button>
               </>
+            )}
+            {pw ? (
+              <form onSubmit={savePassword} style={{ margin: '6px 0' }}>
+                <input type="password" autoComplete="current-password" placeholder="Current password" value={pw.current}
+                  onChange={(e) => setPw({ ...pw, current: e.target.value })} disabled={pw.busy} required
+                  style={{ width: '100%', fontSize: 12, padding: '4px 6px' }} />
+                <input type="password" autoComplete="new-password" placeholder="New password (8+ characters)" value={pw.next}
+                  onChange={(e) => setPw({ ...pw, next: e.target.value })} disabled={pw.busy} required
+                  style={{ width: '100%', fontSize: 12, padding: '4px 6px', marginTop: 4 }} />
+                <div className="row" style={{ gap: 6, marginTop: 4 }}>
+                  <button type="submit" className="btn sm primary" disabled={pw.busy}>{pw.busy ? 'Saving…' : 'Save'}</button>
+                  <button type="button" className="btn sm ghost" onClick={() => setPw(null)}>Cancel</button>
+                </div>
+                {pw.msg && <div className="small" style={{ color: pw.ok ? 'var(--green)' : 'var(--red)', marginTop: 4 }}>{pw.msg}</div>}
+              </form>
+            ) : (
+              <><br /><button onClick={() => setPw({ current: '', next: '', busy: false, msg: null })}>Change password</button></>
             )}
             <br /><button onClick={onSignOut}>Sign out</button>
           </div>

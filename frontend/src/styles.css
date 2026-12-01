@@ -292,3 +292,7 @@ tr.clickable:hover td { background: var(--card-2); }
 .linklike { background: none; border: 0; padding: 0; font: inherit; color: var(--cyan);
   cursor: pointer; text-decoration: underline dotted; text-underline-offset: 2px; }
 .linklike:hover { color: var(--text); }
+
+/* Sign-up agreement: a real 22px box with the words beside it, all one tap target. */
+.agree { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; line-height: 1.45; color: var(--text); cursor: pointer; min-height: 44px; padding-top: 4px; }
+.agree input { width: 22px; height: 22px; flex: none; margin: 0; accent-color: var(--cyan); }
