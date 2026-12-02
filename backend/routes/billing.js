@@ -1,0 +1,117 @@
+/* GoMichi subscriptions: Stripe Checkout to subscribe, Stripe's customer
+ * portal to update a card or cancel, and Stripe's webhook to tell us what
+ * changed. Card numbers never touch GoMichi: people type them on Stripe's page.
+ *
+ * Billing is only enforced when BILLING_REQUIRED=true is set in Render, so it
+ * can be built and tested in Stripe's sandbox without locking anyone out.
+ */
+import { Router } from 'express';
+import { query } from '../config/db.js';
+import { stripe, stripeReady, verifyWebhook } from '../services/stripe.js';
+
+const PAYING = ['active', 'trialing', 'past_due'];   // past_due: Stripe is still retrying the card
+export const billingRequired = () => process.env.BILLING_REQUIRED === 'true' && stripeReady();
+const appUrl = (req) => process.env.APP_URL || `${req.protocol}://${req.get('host')}`;
+
+export function hasAccess(u) {
+  return !billingRequired() || !!u?.comped || PAYING.includes(u?.subscription_status);
+}
+
+/* Put in front of the app's data routes: an account without access gets a
+   402 the app turns into the "Subscribe" screen. */
+export async function requireActive(req, res, next) {
+  if (!billingRequired()) return next();
+  const { rows } = await query('SELECT comped, subscription_status FROM users WHERE id=$1', [req.user.id]);
+  if (hasAccess(rows[0])) return next();
+  res.status(402).json({ error: 'Your GoMichi subscription is not active.', code: 'subscription_required' });
+}
+
+const r = Router();
+
+r.get('/status', async (req, res) => {
+  const { rows } = await query(
+    `SELECT comped, subscription_status, current_period_end, cancel_at_period_end, stripe_customer_id
+       FROM users WHERE id=$1`, [req.user.id]);
+  const u = rows[0] || {};
+  res.json({
+    ready: stripeReady(), required: billingRequired(), has_access: hasAccess(u), comped: u.comped,
+    status: u.subscription_status, current_period_end: u.current_period_end,
+    cancel_at_period_end: u.cancel_at_period_end, can_manage: !!u.stripe_customer_id,
+  });
+});
+
+async function customerFor(userId) {
+  const { rows } = await query('SELECT id, email, full_name, stripe_customer_id FROM users WHERE id=$1', [userId]);
+  const u = rows[0];
+  if (u.stripe_customer_id) return u.stripe_customer_id;
+  const c = await stripe('POST', 'customers', { email: u.email, name: u.full_name, metadata: { user_id: u.id } });
+  await query('UPDATE users SET stripe_customer_id=$2 WHERE id=$1', [u.id, c.id]);
+  return c.id;
+}
+
+/* Start a subscription: returns the address of Stripe's checkout page. */
+r.post('/checkout', async (req, res) => {
+  if (!stripeReady()) return res.status(503).json({ error: 'Subscriptions are not open yet.' });
+  const customer = await customerFor(req.user.id);
+  const trial = Number(process.env.STRIPE_TRIAL_DAYS || 0);
+  const s = await stripe('POST', 'checkout/sessions', {
+    mode: 'subscription',
+    customer,
+    client_reference_id: req.user.id,
+    line_items: [{ price: process.env.STRIPE_PRICE_ID, quantity: 1 }],
+    subscription_data: { metadata: { user_id: req.user.id }, ...(trial > 0 ? { trial_period_days: trial } : {}) },
+    allow_promotion_codes: true,
+    custom_text: {
+      submit: { message: 'GoMichi renews automatically every month until you cancel. Cancel any time; you keep access to the end of the month you paid for. Paid months are not refunded. See gomichi.onrender.com/legal/terms.' },
+    },
+    success_url: `${appUrl(req)}/billing?done=1`,
+    cancel_url: `${appUrl(req)}/billing`,
+  });
+  res.json({ url: s.url });
+});
+
+/* Update the card, see receipts, or cancel: Stripe's own customer page. */
+r.post('/portal', async (req, res) => {
+  if (!stripeReady()) return res.status(503).json({ error: 'Subscriptions are not open yet.' });
+  const customer = await customerFor(req.user.id);
+  const s = await stripe('POST', 'billing_portal/sessions', { customer, return_url: `${appUrl(req)}/billing` });
+  res.json({ url: s.url });
+});
+
+export default r;
+
+/* Stripe calls this (no sign-in; trust comes from the signature). It needs
+   the body exactly as sent, so it is mounted before express.json(). */
+export async function webhook(req, res) {
+  const raw = req.body.toString('utf8');
+  if (!verifyWebhook(raw, req.get('stripe-signature'), process.env.STRIPE_WEBHOOK_SECRET)) {
+    return res.status(400).send('Bad signature');
+  }
+  const event = JSON.parse(raw);
+  const o = event.data.object;
+  try {
+    if (event.type === 'checkout.session.completed' && o.mode === 'subscription') {
+      if (o.client_reference_id && o.customer) {
+        await query('UPDATE users SET stripe_customer_id=$2 WHERE id=$1 AND stripe_customer_id IS NULL',
+          [o.client_reference_id, o.customer]);
+      }
+      if (o.subscription) await saveSubscription(await stripe('GET', `subscriptions/${o.subscription}`));
+    } else if (event.type.startsWith('customer.subscription.')) {
+      await saveSubscription(o);
+    }
+  } catch (e) {
+    console.error('[billing] webhook failed:', e.message);
+    return res.status(500).send('Try again');      // Stripe retries
+  }
+  res.json({ received: true });
+}
+
+async function saveSubscription(sub) {
+  // Newer Stripe API versions keep the period on the subscription item.
+  const end = sub.current_period_end ?? sub.items?.data?.[0]?.current_period_end;
+  await query(
+    `UPDATE users SET stripe_subscription_id=$2, subscription_status=$3,
+            current_period_end=to_timestamp($4), cancel_at_period_end=$5
+      WHERE stripe_customer_id=$1`,
+    [sub.customer, sub.id, sub.status, end || null, !!sub.cancel_at_period_end]);
+}

@@ -95,7 +95,8 @@ export default function Layout({ user, onSignOut, onUserChange, children }) {
                 {pw.msg && <div className="small" style={{ color: pw.ok ? 'var(--green)' : 'var(--red)', marginTop: 4 }}>{pw.msg}</div>}
               </form>
             ) : (
-              <><br /><button onClick={() => setPw({ current: '', next: '', busy: false, msg: null })}>Change password</button></>
+              <><br /><button onClick={() => setPw({ current: '', next: '', busy: false, msg: null })}>Change password</button>
+                <br /><NavLink to="/billing" style={{ color: 'var(--cyan)', fontSize: 12, fontWeight: 600, textDecoration: 'none' }}>Plan &amp; billing</NavLink></>
             )}
             <br /><button onClick={onSignOut}>Sign out</button>
           </div>

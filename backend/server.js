@@ -9,6 +9,7 @@ import authRoutes from './routes/auth.js';
 import companyRoutes from './routes/companies.js';
 import tripRoutes from './routes/trips.js';
 import surveyRoutes from './routes/survey.js';
+import billingRoutes, { webhook as stripeWebhook, requireActive } from './routes/billing.js';
 import { fileURLToPath } from 'node:url';
 import { requireAuth } from './middleware/auth.js';
 import { notFound, errorHandler } from './middleware/errors.js';
@@ -40,6 +41,9 @@ app.use(helmet({
   },
 }));
 app.use(cors({ origin: (process.env.CORS_ORIGIN || '*').split(',') }));
+// Stripe's webhook must see the body exactly as Stripe sent it to check the
+// signature, so it is read raw, before the JSON parser below.
+app.post('/api/billing/webhook', express.raw({ type: 'application/json' }), stripeWebhook);
 app.use(express.json({ limit: '1mb' }));
 app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
 
@@ -49,8 +53,9 @@ app.get('/api/health', async (_req, res) => {
 });
 
 app.use('/api/auth', authRoutes);
-app.use('/api/companies', requireAuth, companyRoutes);
-app.use('/api/trips', requireAuth, tripRoutes);
+app.use('/api/billing', requireAuth, billingRoutes);
+app.use('/api/companies', requireAuth, requireActive, companyRoutes);
+app.use('/api/trips', requireAuth, requireActive, tripRoutes);
 // Public survey: submitting needs no account; reading the answers does.
 app.use('/api/survey', surveyRoutes);
 

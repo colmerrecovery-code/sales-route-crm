@@ -296,3 +296,7 @@ tr.clickable:hover td { background: var(--card-2); }
 /* Sign-up agreement: a real 22px box with the words beside it, all one tap target. */
 .agree { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; line-height: 1.45; color: var(--text); cursor: pointer; min-height: 44px; padding-top: 4px; }
 .agree input { width: 22px; height: 22px; flex: none; margin: 0; accent-color: var(--cyan); }
+
+/* Plan & billing: the price is the one big number on the page. */
+.price { display: flex; align-items: baseline; gap: 6px; margin: 4px 0 8px; }
+.price .amt { font-size: 40px; font-weight: 800; letter-spacing: -.02em; line-height: 1; }

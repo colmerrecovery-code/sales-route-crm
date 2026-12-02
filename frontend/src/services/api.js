@@ -33,6 +33,7 @@ async function request(method, path, body) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     if (res.status === 401) { auth.clear(); window.dispatchEvent(new Event('srcrm:unauthorized')); }
+    if (res.status === 402) window.dispatchEvent(new Event('srcrm:subscription'));
     throw Object.assign(new Error(data.error || 'Request failed'), { issues: data.issues, status: res.status });
   }
   return data;
@@ -49,6 +50,9 @@ export const api = {
   changePassword: (current_password, new_password) => request('PUT', '/auth/me/password', { current_password, new_password }),
   forgotPassword: (email) => request('POST', '/auth/forgot', { email }),
   resetPassword: (token, new_password) => request('POST', '/auth/reset', { token, new_password }),
+  billingStatus: () => request('GET', '/billing/status'),
+  startCheckout: () => request('POST', '/billing/checkout'),
+  openBillingPortal: () => request('POST', '/billing/portal'),
   config: () => (cfgOnce ||= request('GET', '/auth/config')),
   setHome: (d) => request('PUT', '/auth/me/home', d),
   setCadence: (d) => request('PUT', '/auth/me/cadence', d),

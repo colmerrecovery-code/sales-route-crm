@@ -14,9 +14,15 @@ export async function me(id) {
   const { rows } = await query(
     `SELECT id, email, full_name, home_address,
             ST_Y(home_location::geometry) AS home_lat, ST_X(home_location::geometry) AS home_lng,
-            touch_days_tier1, touch_days_tier2, touch_days_tier3, touch_days_tier4
+            touch_days_tier1, touch_days_tier2, touch_days_tier3, touch_days_tier4,
+            comped, subscription_status, current_period_end, cancel_at_period_end
        FROM users WHERE id=$1`, [id]);
-  return rows[0] || null;
+  const u = rows[0];
+  if (!u) return null;
+  // Whether this account may use the app, worked out the same way the server
+  // decides it, so the front end shows "Subscribe" exactly when it should.
+  const { hasAccess, billingRequired } = await import('../routes/billing.js');
+  return { ...u, billing_required: billingRequired(), has_access: hasAccess(u) };
 }
 /**
  * How often this rep comes back round to a customer, per tier.
