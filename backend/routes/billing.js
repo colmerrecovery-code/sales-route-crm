@@ -109,9 +109,13 @@ export async function webhook(req, res) {
 async function saveSubscription(sub) {
   // Newer Stripe API versions keep the period on the subscription item.
   const end = sub.current_period_end ?? sub.items?.data?.[0]?.current_period_end;
+  // "Cancel at the end of the month" from Stripe's customer portal arrives as
+  // a cancel_at date, with cancel_at_period_end left false (API 2026-11-18,
+  // seen in the Sandbox test on Dec 1 2026). Either one means it won't renew.
+  const ending = !!sub.cancel_at_period_end || !!sub.cancel_at;
   await query(
     `UPDATE users SET stripe_subscription_id=$2, subscription_status=$3,
             current_period_end=to_timestamp($4), cancel_at_period_end=$5
       WHERE stripe_customer_id=$1`,
-    [sub.customer, sub.id, sub.status, end || null, !!sub.cancel_at_period_end]);
+    [sub.customer, sub.id, sub.status, end || null, ending]);
 }
