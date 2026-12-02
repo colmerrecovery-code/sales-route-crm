@@ -94,7 +94,7 @@ Open http://localhost:5173. See [SETUP.md](docs/SETUP.md) for local development,
 
 ## Pricing Model
 
-- **Monthly Subscription**: $29.99/month
+- **Monthly Subscription**: $29.99 CAD/month plus GST/HST (added at checkout by Stripe Tax)
 - **Annual Subscription**: $299.00/year (2-month savings)
 
 ## Roadmap

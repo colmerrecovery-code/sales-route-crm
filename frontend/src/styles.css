@@ -276,15 +276,6 @@ tr.clickable:hover td { background: var(--card-2); }
 .map-side .filters { flex-wrap: wrap; }
 .map-side .filters > * { flex: 1 1 45%; min-width: 0; }
 
-/* Typed wordmark beside the S mark (until the logo is re-lettered) */
-.brand-row { display: flex; align-items: center; gap: 10px; height: auto; }
-.brand-row img { height: 40px; width: auto; }
-.brand-row b { display: block; font-family: var(--display); font-weight: 800; font-size: 20px; letter-spacing: -.02em; line-height: 1; color: var(--text); }
-.brand-row b::first-letter { color: var(--orange); }
-.brand-row span { display: block; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--cyan); margin-top: 3px; }
-.login .brand-row { justify-content: center; margin-bottom: 14px; }
-.login .brand-row img { height: 52px; }
-
 .brand-lockup { height: 46px; width: auto; display: block; }
 .login .brand-lockup { height: 62px; margin: 0 auto 16px; }
 

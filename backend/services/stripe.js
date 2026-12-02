@@ -5,6 +5,8 @@
  *   STRIPE_PRICE_ID        price_... for the $29.99 CAD monthly price
  *   STRIPE_WEBHOOK_SECRET  whsec_... from the webhook endpoint in Stripe
  *   STRIPE_TRIAL_DAYS      optional: free days before the first charge
+ *   STRIPE_AUTOMATIC_TAX   optional: set to false to stop adding GST/HST at checkout
+ *                          (on by default; needs Stripe Tax set up in that Stripe mode)
  */
 import crypto from 'node:crypto';
 

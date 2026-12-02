@@ -60,7 +60,7 @@ export default function Billing({ user, onUserChange, onSignOut, gate }) {
         {s.status === 'trialing' ? 'Your free trial is on.' : 'Your GoMichi subscription is active.'}{' '}
         {s.cancel_at_period_end
           ? <>It is cancelled and stays on until <b>{longDate(s.current_period_end)}</b>. You won't be charged again.</>
-          : <>Next payment of $29.99 CAD on <b>{longDate(s.current_period_end)}</b>.</>}
+          : <>Next payment of $29.99 CAD plus GST/HST on <b>{longDate(s.current_period_end)}</b>.</>}
       </div>
       {s.status === 'past_due' && (
         <div className="alert" role="alert" style={{ marginTop: 10 }}>Your last payment didn't go through. Please update your card so GoMichi keeps working.</div>
@@ -77,9 +77,10 @@ export default function Billing({ user, onUserChange, onSignOut, gate }) {
   else if (!s.ready) body = <p className="muted">Subscriptions are opening soon.</p>;
   else body = (
     <>
-      <div className="price"><span className="amt">$29.99</span> <span className="muted">CAD a month</span></div>
+      <div className="price"><span className="amt">$29.99</span> <span className="muted">CAD a month, plus GST/HST</span></div>
       <ul className="small" style={{ paddingLeft: 18, lineHeight: 1.6 }}>
         <li>Route planning, customers, follow-ups and your own contact book</li>
+        <li>Tax is added at checkout for your province: $33.89 a month in Ontario with 13% HST</li>
         <li>Renews automatically every month until you cancel</li>
         <li>Cancel any time and keep using GoMichi to the end of the month you paid for</li>
         <li>Paid months are not refunded</li>

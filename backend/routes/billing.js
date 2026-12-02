@@ -12,6 +12,7 @@ import { stripe, stripeReady, verifyWebhook } from '../services/stripe.js';
 const PAYING = ['active', 'trialing', 'past_due'];   // past_due: Stripe is still retrying the card
 export const billingRequired = () => process.env.BILLING_REQUIRED === 'true' && stripeReady();
 const appUrl = (req) => process.env.APP_URL || `${req.protocol}://${req.get('host')}`;
+const autoTax = () => process.env.STRIPE_AUTOMATIC_TAX !== 'false';
 
 export function hasAccess(u) {
   return !billingRequired() || !!u?.comped || PAYING.includes(u?.subscription_status);
@@ -61,6 +62,14 @@ r.post('/checkout', async (req, res) => {
     line_items: [{ price: process.env.STRIPE_PRICE_ID, quantity: 1 }],
     subscription_data: { metadata: { user_id: req.user.id }, ...(trial > 0 ? { trial_period_days: trial } : {}) },
     allow_promotion_codes: true,
+    // GST/HST: Stripe Tax picks the rate from the customer's address (13% HST
+    // in Ontario, 5% GST in Alberta, ...) and adds it on top of $29.99.
+    // Set STRIPE_AUTOMATIC_TAX=false in Render to switch it off.
+    ...(autoTax() ? {
+      automatic_tax: { enabled: true },
+      customer_update: { address: 'auto', name: 'auto' },   // save what they type at checkout to their Stripe customer
+      tax_id_collection: { enabled: true },                 // a business can add its own GST/HST number to its receipts
+    } : {}),
     custom_text: {
       submit: { message: 'GoMichi renews automatically every month until you cancel. Cancel any time; you keep access to the end of the month you paid for. Paid months are not refunded. See gomichi.onrender.com/legal/terms.' },
     },
