@@ -23,7 +23,8 @@ const SYSTEM = `You write short follow-up emails for a field sales rep in Canada
 Rules:
 - Plain, warm, professional Canadian English. Sound like a real person, not a marketer. No hype, no exclamation marks unless the rep's notes call for one.
 - Short: 60 to 140 words in the body. Short paragraphs.
-- Use only facts in the details given. Never invent prices, dates, product names, quantities, promises or anything that happened. Where the email needs a detail you don't have, put a short placeholder in square brackets, like [delivery date], so the rep fills it in.
+- Use only facts in the details given. Never invent prices, dates, product names, quantities, promises or anything that happened.
+- The email must be ready to send as written. Don't leave blanks to fill in, and no bullet lists. When you have few details, write a short, general email that still reads naturally, rather than asking the rep to supply details. Only if one specific detail is truly essential, use a single short placeholder in square brackets, like [delivery date]. Never more than one.
 - Greet the person by first name if you have it, otherwise "Hello".
 - End with one clear, easy next step, then sign off with the rep's name only.
 - No subject line inside the body.
@@ -47,6 +48,9 @@ function describe({ rep, person, company, purpose, notes, reminder, history }) {
   lines.push(`What the email is for: ${PURPOSES[purpose] || PURPOSES.checkin}`);
   if (reminder) lines.push(`The rep's reminder for this follow-up: ${reminder}`);
   if (notes) lines.push(`The rep's notes for this email: ${notes}`);
+  if (!notes && !reminder && !history?.length) {
+    lines.push('No notes or history were given: keep it short, friendly and general, with no placeholders.');
+  }
   if (history?.length) {
     lines.push('Recent history with this customer (newest first):');
     for (const h of history) lines.push(`- ${h.when} ${h.kind}${h.summary ? `: ${h.summary}` : ''}`);
