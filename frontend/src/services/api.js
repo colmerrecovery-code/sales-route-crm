@@ -122,6 +122,14 @@ export const api = {
   importContacts: (body) => request('POST', '/contacts/import', body),
   logInteraction: (companyId, d) => request('POST', `/companies/${companyId}/interactions`, d),
 
+  // Follow-up reminders, and AI-written follow-up emails (drafts only; the rep sends them).
+  followUps: (f) => request('GET', `/follow-ups${qs(f || {})}`),
+  createFollowUp: (d) => request('POST', '/follow-ups', d),
+  updateFollowUp: (id, d) => request('PATCH', `/follow-ups/${id}`, d),
+  deleteFollowUp: (id) => request('DELETE', `/follow-ups/${id}`),
+  aiStatus: () => request('GET', '/follow-ups/ai'),
+  draftEmail: (d) => request('POST', '/follow-ups/draft-email', d),
+
   trips: () => request('GET', '/trips'),
   trip: (id) => request('GET', `/trips/${id}`),
   createTrip: (d) => request('POST', '/trips', d),
@@ -191,4 +199,21 @@ export const fmtClock = (t) => {
    local time renders Sep 8 as "Sep 7" anywhere west of Greenwich, which is why
    the trip header disagreed with its own day labels. Read them as UTC. */
 export const fmtDate = (iso) => iso ? new Date(iso).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : '—';
+/* Calendar dates for follow-ups, as YYYY-MM-DD on the rep's own calendar. */
+export const localDay = (d = new Date()) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const plusDays = (iso, n) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  return localDay(new Date(y, m - 1, d + n));
+};
+/** "Overdue · Mon Dec 1", "Today", "Tomorrow", "Thu Dec 11". */
+export const dueLabel = (iso, today = localDay()) => {
+  const day = String(iso).slice(0, 10);
+  const [y, m, d] = day.split('-').map(Number);
+  const nice = new Date(y, m - 1, d).toLocaleDateString('en-CA', { weekday: 'short', month: 'short', day: 'numeric' });
+  if (day < today) return { text: `Overdue \u00b7 ${nice}`, tone: 'red' };
+  if (day === today) return { text: 'Today', tone: 'amber' };
+  if (day === plusDays(today, 1)) return { text: 'Tomorrow', tone: 'cyan' };
+  return { text: nice, tone: 'cyan' };
+};
 export const daysAgo = (iso) => iso ? Math.floor((Date.now() - new Date(iso)) / 86400000) : null;

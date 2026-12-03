@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api, fmtDate, fmtKm, fmtDur, fmtTime, provinceParam } from '../services/api.js';
+import { api, fmtDate, fmtKm, fmtDur, fmtTime, provinceParam, localDay, plusDays } from '../services/api.js';
 import { Code, Ring, TouchPill } from '../components/Badges.jsx';
 import AccountSheet from '../components/AccountSheet.jsx';
-import { IconCheck, IconClock, IconFlame, IconNav, IconPhone, IconRefresh, IconRoute } from '../components/Icons.jsx';
+import { FollowUpRow, EmailWriter, WhenChips, emailTargetFor } from '../components/FollowUps.jsx';
+import { IconCheck, IconClock, IconFlame, IconMail, IconNav, IconPhone, IconRefresh, IconRoute } from '../components/Icons.jsx';
 
 /* Today, as the calendar on the wall has it. Trip dates are plain dates stored
    at midnight UTC, so they are compared as YYYY-MM-DD strings rather than as
@@ -36,6 +37,13 @@ export default function Dashboard({ user, onSignOut }) {
   const [saving, setSaving] = useState(false);
   const [logged, setLogged] = useState(null);
   const [cold, setCold] = useState(null);      // { rows, total } never contacted
+  /* Follow-ups: what he promised to get back to people about. Due ones first;
+     the rest of the week is one tap away. */
+  const [followUps, setFollowUps] = useState(null);
+  const [showWeek, setShowWeek] = useState(false);
+  const [fuDate, setFuDate] = useState(null);   // follow-up to set while logging a touch
+  const [lastLogged, setLastLogged] = useState(null); // the customer just logged, for "write an email"
+  const [writing, setWriting] = useState(null); // who the email writer is open for
 
   /* Which trip, if any, is today's.
      Prefer one already under way, then the earliest that covers today. An
@@ -76,7 +84,11 @@ export default function Dashboard({ user, onSignOut }) {
     api.companies({ ...inTerritory, tier: 'tier2' }).then(setLeads);
     api.companiesPage({ ...inTerritory, untouched: 'true', order: 'value' }, 6, 0).then(setCold);
     loadTrips();
+    loadFollowUps();
   }, []);
+
+  const loadFollowUps = () => api.followUps({ until: plusDays(localDay(), 7) }).then(setFollowUps).catch(() => setFollowUps([]));
+  const writeFor = async (f) => setWriting(await emailTargetFor(f));
 
   const refreshTouchNumbers = () => {
     const inTerritory = { provinces: provinceParam('territory') };
@@ -111,8 +123,19 @@ export default function Dashboard({ user, onSignOut }) {
     setSaving(true);
     try {
       await api.logInteraction(who.id, { kind, summary: note.trim() || null });
-      setLogged(`${kind === 'visit' ? 'Visit' : kind === 'call' ? 'Call' : 'Email'} logged for ${who.name}.`);
-      setWho(null); setNote(''); setFind('');
+      const what = kind === 'visit' ? 'Visit' : kind === 'call' ? 'Call' : 'Email';
+      let extra = '';
+      if (fuDate) {
+        await api.createFollowUp({
+          company_id: who.id, due_on: fuDate,
+          note: note.trim() || `Follow up after the ${kind}`,
+        });
+        extra = ' Follow-up reminder set.';
+        loadFollowUps();
+      }
+      setLogged(`${what} logged for ${who.name}.${extra}`);
+      setLastLogged(kind === 'email' ? null : { company_id: who.id, company_name: who.name });
+      setWho(null); setNote(''); setFind(''); setFuDate(null);
       refreshTouchNumbers();
     } catch (e) {
       setLogged(`Couldn't log that: ${e.message}`);
@@ -122,7 +145,7 @@ export default function Dashboard({ user, onSignOut }) {
   /* From "who have I never called" straight into logging the call: the logger
      is on this same page, so picking one fills it in and scrolls up to it. */
   const logThis = (c) => {
-    setWho(c); setNote(''); setLogged(null);
+    setWho(c); setNote(''); setLogged(null); setLastLogged(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -220,6 +243,31 @@ export default function Dashboard({ user, onSignOut }) {
         </div>
       )}
 
+      {/* Follow-ups due. Above the logger: these are promises already made. */}
+      {followUps && (() => {
+        const today = localDay();
+        const dueNow = followUps.filter((f) => f.due_on <= today);
+        const later = followUps.filter((f) => f.due_on > today);
+        if (!dueNow.length && !later.length) return null;
+        return (
+          <div className="card" style={{ marginBottom: 14 }}>
+            <div className="card-head">
+              <h2>Follow-ups{dueNow.length ? ` \u00b7 ${dueNow.length} due` : ''}</h2>
+            </div>
+            {dueNow.length === 0 && <p className="muted small" style={{ margin: '-6px 0 4px' }}>Nothing due today.</p>}
+            {dueNow.map((f) => <FollowUpRow key={f.id} f={f} today={today} onChanged={loadFollowUps} onWrite={writeFor} />)}
+            {later.length > 0 && (showWeek
+              ? later.map((f) => <FollowUpRow key={f.id} f={f} today={today} onChanged={loadFollowUps} onWrite={writeFor} />)
+              : (
+                <button className="btn ghost block" style={{ marginTop: 8 }} onClick={() => setShowWeek(true)}>
+                  <IconClock />Coming up this week ({later.length})
+                </button>
+              ))}
+          </div>
+        );
+      })()}
+      {writing && <EmailWriter to={writing} onClose={() => setWriting(null)} onDone={() => { loadFollowUps(); refreshTouchNumbers(); }} />}
+
       {/* Log a touch. Deliberately the first thing under the route: it is the
           only thing on this page that puts data IN, and everything else here is
           computed from it. */}
@@ -244,6 +292,8 @@ export default function Dashboard({ user, onSignOut }) {
               value={note} disabled={saving}
               onChange={(e) => setNote(e.target.value)}
               style={{ width: '100%', margin: '10px 0' }} />
+            <div className="small muted" style={{ marginBottom: 6 }}>Follow up?</div>
+            <div style={{ marginBottom: 10 }}><WhenChips value={fuDate} onChange={setFuDate} allowNone disabled={saving} /></div>
             <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
               <button className="btn primary" disabled={saving} onClick={() => saveTouch('visit')}><IconCheck />Visit</button>
               <button className="btn" disabled={saving} onClick={() => saveTouch('call')}><IconPhone />Call</button>
@@ -282,6 +332,11 @@ export default function Dashboard({ user, onSignOut }) {
         )}
 
         {logged && <p className={logged.startsWith("Couldn't") ? 'small bad' : 'small good'} style={{ margin: '10px 0 0' }}>{logged}</p>}
+        {logged && lastLogged && !who && (
+          <button className="btn" style={{ marginTop: 10 }} onClick={async () => setWriting(await emailTargetFor(lastLogged))}>
+            <IconMail />Write a follow-up email to {lastLogged.company_name}
+          </button>
+        )}
       </div>
 
       <div className="stats">

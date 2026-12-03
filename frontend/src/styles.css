@@ -332,3 +332,20 @@ details.card > summary { cursor: pointer; min-height: 28px; }
 /* Phone-only account button on Today (the side menu covers it on a computer). */
 .avatar-btn { width: 44px; height: 44px; border-radius: 50%; background: var(--card-2); color: var(--cyan); border: 1px solid var(--line); font: 700 16px var(--display); cursor: pointer; flex: 0 0 auto; }
 @media (min-width: 900px) { .show-mobile { display: none !important; } }
+
+/* Follow-ups and the email writer. */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.chip { min-height: 40px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-weight: 600; font-size: 14px; cursor: pointer; }
+.chip:hover { background: var(--card-2); }
+.chip.on { background: var(--cyan-dim); border-color: var(--cyan); color: var(--cyan); }
+.chip:disabled { opacity: .6; cursor: default; }
+.follow-row { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+.follow-main { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.follow-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.follow-actions .btn { white-space: nowrap; min-height: 46px; }
+@media (min-width: 900px) { .follow-actions { display: flex; flex-wrap: wrap; } .follow-actions .btn { flex: 0 0 auto; } }
+.purpose-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.btn.purpose { justify-content: flex-start; text-align: left; min-height: 52px; white-space: normal; }
+.btn.purpose.on { background: var(--cyan-dim); border-color: var(--cyan); color: var(--cyan); }
+.big-btn { min-height: 54px; font-size: 16px; }
+@media (max-width: 420px) { .purpose-grid { grid-template-columns: 1fr; } }

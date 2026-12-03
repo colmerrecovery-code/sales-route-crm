@@ -113,4 +113,22 @@ r.get('/trips.csv', async (req, res) => {
       s.kind ? (s.visited ? 'Yes' : 'No') : '', s.notes]));
 });
 
+r.get('/follow-ups.csv', async (req, res) => {
+  const { rows } = await query(
+    `SELECT to_char(f.due_on, 'YYYY-MM-DD') AS due, f.note,
+            COALESCE(co.company_code, clco.company_code) AS company_code,
+            COALESCE(co.name, f.company_name, cl.company_name, clco.name) AS company,
+            COALESCE(NULLIF(btrim(cl.first_name || ' ' || coalesce(cl.last_name, '')), ''), f.client_name) AS contact,
+            to_char(f.done_at AT TIME ZONE '${TZ}', 'YYYY-MM-DD') AS done,
+            to_char(f.created_at AT TIME ZONE '${TZ}', 'YYYY-MM-DD') AS added
+       FROM follow_ups f
+       LEFT JOIN companies co ON co.id = f.company_id
+       LEFT JOIN clients cl ON cl.id = f.client_id
+       LEFT JOIN companies clco ON clco.id = cl.company_id
+      WHERE f.owner_id = $1 ORDER BY f.due_on DESC, f.created_at DESC`, [req.user.id]);
+  sendCsv(res, 'follow-ups',
+    ['Due', 'Reminder', 'Customer Code', 'Customer', 'Contact', 'Done', 'Added'],
+    rows.map((f) => [f.due, f.note, f.company_code, f.company, f.contact, f.done, f.added]));
+});
+
 export default r;

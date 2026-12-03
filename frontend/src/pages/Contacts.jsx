@@ -4,6 +4,7 @@ import { api, downloadExport } from '../services/api.js';
 import { Drawer } from '../components/Badges.jsx';
 import ContactForm, { blankContact } from '../components/ContactForm.jsx';
 import ImportContacts from '../components/ImportContacts.jsx';
+import { EmailWriter, FollowUpSection } from '../components/FollowUps.jsx';
 import { IconPlus, IconPhone, IconMail, IconChat, IconUpload, IconDownload, IconLink, IconSearch } from '../components/Icons.jsx';
 
 const PAGE = 50;
@@ -25,7 +26,7 @@ function QuickActions({ c, size = 'sm' }) {
   );
 }
 
-function ContactDetail({ c, onClose, onEdit }) {
+function ContactDetail({ c, onClose, onEdit, onWrite }) {
   const lines = [
     c.mobile && ['Mobile', c.mobile, <><a className="btn sm good" href={telHref(c.mobile)}><IconPhone />Call</a><a className="btn sm" href={smsHref(c.mobile)}><IconChat />Text</a></>],
     c.phone && ['Work phone', c.phone, <a className="btn sm good" href={telHref(c.phone)}><IconPhone />Call</a>],
@@ -57,10 +58,19 @@ function ContactDetail({ c, onClose, onEdit }) {
         {lines.length === 0 && <p className="muted small">No phone number or email yet. Tap Edit to add one.</p>}
       </div>
 
+      <div className="section">
+        <button className="btn primary block big-btn" onClick={() => onWrite({ client_id: c.id, company_id: c.company_id, email: c.email, name: c.first_name })}>
+          <IconMail />Write a follow-up email
+        </button>
+      </div>
+
+      <FollowUpSection key={c.id} client_id={c.id} about={c.first_name}
+        onWrite={(f) => onWrite({ follow_up_id: f.id, client_id: c.id, company_id: c.company_id, email: c.email, name: c.first_name })} />
+
       {c.notes && <div className="section"><h3>Notes</h3><div className="card" style={{ whiteSpace: 'pre-wrap' }}>{c.notes}</div></div>}
 
       <div className="row section">
-        <button className="btn primary" onClick={onEdit}>Edit</button>
+        <button className="btn" onClick={onEdit}>Edit</button>
       </div>
       <p className="small muted">{c.client_code} · Added {onDay(c.created_at)}</p>
     </Drawer>
@@ -79,6 +89,7 @@ export default function Contacts() {
   const [editing, setEditing] = useState(null);
   const [importing, setImporting] = useState(false);
   const [note, setNote] = useState(null);
+  const [writing, setWriting] = useState(null);
   const seq = useRef(0);
 
   const fetchPage = useCallback(async (offset) => {
@@ -210,7 +221,8 @@ export default function Contacts() {
 
       <button className="fab" aria-label="Add contact" onClick={() => setEditing({ ...blankContact })}><IconPlus /></button>
 
-      {open && !editing && <ContactDetail c={open} onClose={closeAll} onEdit={() => setEditing(open)} />}
+      {open && !editing && !writing && <ContactDetail c={open} onClose={closeAll} onEdit={() => setEditing(open)} onWrite={setWriting} />}
+      {writing && <EmailWriter to={writing} onClose={() => setWriting(null)} />}
       {editing && (
         <Drawer title={editing.id ? `Edit ${fullName(editing)}` : 'New contact'} sub={editing.client_code || 'Contact'} onClose={() => setEditing(null)}>
           <ContactForm

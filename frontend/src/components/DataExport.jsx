@@ -7,6 +7,7 @@ const FILES = [
   ['customers', 'Customers'],
   ['history', 'Visit & call history'],
   ['trips', 'Road trips'],
+  ['follow-ups', 'Follow-ups'],
 ];
 
 /**

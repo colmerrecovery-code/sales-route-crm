@@ -9,6 +9,7 @@ import authRoutes from './routes/auth.js';
 import companyRoutes from './routes/companies.js';
 import tripRoutes from './routes/trips.js';
 import contactRoutes from './routes/contacts.js';
+import followUpRoutes from './routes/followUps.js';
 import exportRoutes from './routes/export.js';
 import surveyRoutes from './routes/survey.js';
 import billingRoutes, { webhook as stripeWebhook, requireActive } from './routes/billing.js';
@@ -62,6 +63,7 @@ app.use('/api/billing', requireAuth, billingRoutes);
 app.use('/api/companies', requireAuth, requireActive, companyRoutes);
 app.use('/api/trips', requireAuth, requireActive, tripRoutes);
 app.use('/api/contacts', requireAuth, requireActive, contactRoutes);
+app.use('/api/follow-ups', requireAuth, requireActive, followUpRoutes);
 // Sign-in only, no subscription check: the Terms promise people can always
 // take their data with them, including after they stop paying.
 app.use('/api/export', requireAuth, exportRoutes);

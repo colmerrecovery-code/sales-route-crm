@@ -4,6 +4,7 @@ import { api, TIERS, PROVINCES, provinceParam, fmtDate, daysAgo } from '../servi
 import { Code, Tier, Temp, Field, Drawer, TouchPill } from '../components/Badges.jsx';
 import { IconPlus, IconPhone, IconNav, IconMail, IconChat } from '../components/Icons.jsx';
 import ContactForm, { blankContact } from '../components/ContactForm.jsx';
+import { EmailWriter, FollowUpSection } from '../components/FollowUps.jsx';
 
 const blank = { name: '', address: '', city: '', postal_code: '', province: 'ON', country: 'Canada', phone: '', tier: 'tier2', temperature: 'warm', notes: '' };
 
@@ -248,6 +249,15 @@ function CompanyDetail({ company: c, onClose, onEdit, onChange }) {
   }
   const mapsUrl = c.lat != null ? `https://maps.apple.com/?daddr=${c.lat},${c.lng}` : null;
   const primary = c.clients.find((p) => p.is_primary) || c.clients[0];
+  /* The email writer, for this customer: to its main contact with an email
+     address, or the first person here who has one. */
+  const [writing, setWriting] = useState(null);
+  const emailee = c.clients.find((p) => p.is_primary && p.email) || c.clients.find((p) => p.email) || primary;
+  const writeTo = (extra = {}) => setWriting({
+    company_id: c.id, client_id: emailee?.id || null, email: emailee?.email || null,
+    name: emailee?.first_name || c.name, ...extra,
+  });
+  if (writing) return <EmailWriter to={writing} onClose={() => setWriting(null)} onDone={refresh} />;
 
   return (
     <Drawer title={c.name} sub={c.company_code} onClose={onClose}>
@@ -267,6 +277,17 @@ function CompanyDetail({ company: c, onClose, onEdit, onChange }) {
       </div>
 
       <CadenceRow c={c} onSaved={refresh} />
+
+      <div className="section">
+        <button className="btn primary block big-btn" onClick={() => writeTo()}>
+          <IconMail />Write a follow-up email{emailee?.first_name ? ` to ${emailee.first_name}` : ''}
+        </button>
+      </div>
+
+      <FollowUpSection key={c.id} company_id={c.id} about={c.name}
+        onWrite={(f) => f.client_id
+          ? setWriting({ follow_up_id: f.id, company_id: c.id, client_id: f.client_id, email: f.client_email, name: f.client_first_name || f.client_name })
+          : writeTo({ follow_up_id: f.id })} />
 
       <div className="section">
         <h3>Log an interaction</h3>
