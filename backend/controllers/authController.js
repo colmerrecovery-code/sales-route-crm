@@ -10,9 +10,13 @@ import { query } from '../config/db.js';
 /* Bump this whenever /legal/terms.html changes in a way people must agree to. */
 export const TERMS_VERSION = '2026-12-01';
 
+// "Keep me signed in on this device". Left out (as GoMichi's own scripts do), it means yes.
+const remember = z.boolean().optional();
+
 export const registerSchema = z.object({
   email: z.string().email(), password: z.string().min(8), full_name: z.string().min(1),
   accept_terms: z.literal(true, { errorMap: () => ({ message: 'Please agree to the Terms of Service and Privacy Policy' }) }),
+  remember,
 });
 export const passwordSchema = z.object({
   current_password: z.string().min(1), new_password: z.string().min(8, 'Use at least 8 characters'),
@@ -21,25 +25,42 @@ export const forgotSchema = z.object({ email: z.string().email() });
 export const resetSchema = z.object({
   token: z.string().min(20).max(200), new_password: z.string().min(8, 'Use at least 8 characters'),
 });
-export const loginSchema = z.object({ email: z.string().email(), password: z.string() });
+export const loginSchema = z.object({ email: z.string().email(), password: z.string(), remember });
 
 export async function register(req, res) {
   const { email, password, full_name } = req.body;
   if (await Users.findByEmail(email)) return res.status(409).json({ error: 'An account with that email already exists' });
   const user = await Users.create({ email, full_name, password_hash: await bcrypt.hash(password, 10) });
   await query('UPDATE users SET terms_accepted_at=now(), terms_version=$2 WHERE id=$1', [user.id, TERMS_VERSION]);
-  res.status(201).json({ token: signToken(user), user });
+  res.status(201).json({ token: signToken(user, { remember: req.body.remember !== false }), user });
 }
 
-/** Change password while signed in: the current one is asked for first. */
+/** Change password while signed in: the current one is asked for first.
+    Every other phone and computer signed in to the account is signed out (the
+    point of changing a password is often that someone else may know it); this
+    one gets a fresh sign-in so the person carries on where they are. */
 export async function changePassword(req, res) {
   const user = await Users.findByEmail(req.user.email);
   if (!user || !(await bcrypt.compare(req.body.current_password, user.password_hash))) {
     return res.status(400).json({ error: 'Your current password is not right. Try again.' });
   }
-  await query('UPDATE users SET password_hash=$2, password_changed_at=now() WHERE id=$1',
+  const { rows: [u] } = await query(
+    `UPDATE users SET password_hash=$2, password_changed_at=now(), session_version = session_version + 1
+      WHERE id=$1 RETURNING id, email, full_name, session_version`,
     [user.id, await bcrypt.hash(req.body.new_password, 10)]);
-  res.json({ ok: true });
+  res.json({ ok: true, token: signToken(u, { remember: req.user.remember }) });
+}
+
+/** A fresh 60 days (or 12 hours), asked for every time the app opens. */
+export async function refresh(req, res) {
+  const { id, email, name, v, remember } = req.user;
+  res.json({ token: signToken({ id, email, full_name: name, session_version: v }, { remember }) });
+}
+
+/** "Sign out on all devices": ends every sign-in to this account, this one included. */
+export async function signOutEverywhere(req, res) {
+  await query('UPDATE users SET session_version = session_version + 1 WHERE id=$1', [req.user.id]);
+  res.status(204).end();
 }
 
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
@@ -83,7 +104,8 @@ export async function resetPassword(req, res) {
   if (!rows[0]) {
     return res.status(400).json({ error: 'This reset link has expired or was already used. Ask for a new one.' });
   }
-  await query('UPDATE users SET password_hash=$2, password_changed_at=now() WHERE id=$1',
+  // A reset ends every existing sign-in: whoever had the old password is out.
+  await query('UPDATE users SET password_hash=$2, password_changed_at=now(), session_version = session_version + 1 WHERE id=$1',
     [rows[0].user_id, await bcrypt.hash(req.body.new_password, 10)]);
   await query('UPDATE password_resets SET used_at=now() WHERE user_id=$1 AND used_at IS NULL', [rows[0].user_id]);
   res.json({ ok: true });
@@ -95,7 +117,7 @@ export async function login(req, res) {
     return res.status(401).json({ error: 'Email or password is incorrect' });
   }
   const { password_hash, ...safe } = user;
-  res.json({ token: signToken(user), user: safe });
+  res.json({ token: signToken(user, { remember: req.body.remember !== false }), user: safe });
 }
 
 /**

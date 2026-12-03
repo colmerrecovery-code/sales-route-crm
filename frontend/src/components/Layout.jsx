@@ -1,12 +1,20 @@
 import { useState } from 'react';
 import { NavLink } from 'react-router-dom';
-import { api } from '../services/api.js';
+import { api, auth } from '../services/api.js';
 import { IconHome, IconPeople, IconContacts, IconMap, IconRoute, Lockup } from './Icons.jsx';
 
 const links = [
   ['/', 'Today', IconHome], ['/customers', 'Customers', IconPeople], ['/contacts', 'Contacts', IconContacts],
   ['/map', 'Map', IconMap], ['/trips', 'Road trips', IconRoute],
 ];
+
+/* For a lost phone or a laptop that's been sold: ends every sign-in to the
+   account, this one included. Shared by the side menu and the phone menu. */
+export async function signOutEverywhere(onSignOut) {
+  if (!confirm('Sign out of GoMichi on every phone and computer, including this one? You\u2019ll sign in again with your password.')) return;
+  try { await api.signOutEverywhere(); } catch { /* signed out here regardless */ }
+  onSignOut();
+}
 
 export default function Layout({ user, onSignOut, onUserChange, children }) {
   const [editing, setEditing] = useState(false);
@@ -39,9 +47,11 @@ export default function Layout({ user, onSignOut, onUserChange, children }) {
     if (pw.next.length < 8) return setPw({ ...pw, msg: 'Use at least 8 characters.', ok: false });
     setPw({ ...pw, busy: true, msg: null });
     try {
-      await api.changePassword(pw.current, pw.next);
-      setPw({ current: '', next: '', busy: false, ok: true, msg: 'Password changed.' });
-      setTimeout(() => setPw(null), 2500);
+      const res = await api.changePassword(pw.current, pw.next);
+      // Every other device is signed out now; this one carries on with a fresh sign-in.
+      if (res?.token) auth.set(res.token);
+      setPw({ current: '', next: '', busy: false, ok: true, msg: 'Password changed. Any other phone or computer will need the new password.' });
+      setTimeout(() => setPw(null), 5000);
     } catch (e2) {
       setPw({ ...pw, busy: false, ok: false, msg: e2.message });
     }
@@ -100,6 +110,7 @@ export default function Layout({ user, onSignOut, onUserChange, children }) {
                 <br /><NavLink to="/billing" style={{ color: 'var(--cyan)', fontSize: 12, fontWeight: 600, textDecoration: 'none' }}>Plan &amp; billing</NavLink></>
             )}
             <br /><button onClick={onSignOut}>Sign out</button>
+            <br /><button onClick={() => signOutEverywhere(onSignOut)} title="For a lost or sold phone or computer">Sign out on all devices</button>
           </div>
         </div>
       </nav>

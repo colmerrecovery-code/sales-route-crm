@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { signOutEverywhere } from './Layout.jsx';
 import { Drawer } from './Badges.jsx';
 import { IconDownload } from './Icons.jsx';
 
@@ -17,7 +18,9 @@ export default function AccountSheet({ user, onClose, onSignOut }) {
         <Link className="btn block" to="/billing" onClick={onClose}>Plan &amp; billing</Link>
         <Link className="btn block" to="/billing#data" onClick={onClose}><IconDownload />Download your data</Link>
         <button className="btn block ghost danger" onClick={onSignOut}>Sign out</button>
+        <button className="btn block ghost" onClick={() => signOutEverywhere(onSignOut)}>Sign out on all devices</button>
       </div>
+      <p className="small muted">Lost a phone? &ldquo;Sign out on all devices&rdquo; signs GoMichi out everywhere at once.</p>
       {user.home_address
         ? <p className="small muted">Trips start from {user.home_address}. To change it or your password, use GoMichi on a computer for now.</p>
         : <p className="small muted">To set where your trips start, or to change your password, use GoMichi on a computer for now.</p>}

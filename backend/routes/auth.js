@@ -10,6 +10,8 @@ r.post('/forgot', validate(c.forgotSchema), c.forgotPassword);
 r.post('/reset', validate(c.resetSchema), c.resetPassword);
 r.get('/me', requireAuth, c.me);
 r.put('/me/password', requireAuth, validate(c.passwordSchema), c.changePassword);
+r.post('/refresh', requireAuth, c.refresh);
+r.post('/signout-all', requireAuth, c.signOutEverywhere);
 r.get('/config', requireAuth, c.config);
 r.put('/me/cadence', requireAuth, validate(c.cadenceSchema), c.setCadence);
 r.put('/me/home', requireAuth, c.setHome);

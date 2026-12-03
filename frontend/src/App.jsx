@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
-import { api, auth } from './services/api.js';
+import { api, auth, TOKEN_KEY } from './services/api.js';
 import Layout from './components/Layout.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import Login from './pages/Login.jsx';
@@ -22,8 +22,25 @@ export default function App() {
        browser is still signed in as someone. */
     if (window.location.hash.startsWith('#reset=')) { auth.clear(); return setUser(null); }
     if (!auth.token()) return setUser(null);
-    api.me().then(setUser).catch(() => setUser(null));
+    api.me().then((u) => {
+      setUser(u);
+      /* Opening the app renews the sign-in, so a rep who uses GoMichi at least
+         every couple of months never meets the sign-in screen again. */
+      api.refreshSignIn().then((r) => { if (r?.token) auth.set(r.token); }).catch(() => {});
+    }).catch(() => setUser(null));
   }, []);
+  /* Signed out (or signed in as someone else) in another tab or window of
+     this browser: follow it here too, rather than carry on showing one
+     person's customers while the requests go out as another. */
+  useEffect(() => {
+    const onStorage = (e) => {
+      if (e.key !== null && e.key !== TOKEN_KEY) return;
+      if (!auth.token()) { setUser(null); navigate('/login'); return; }
+      if (e.oldValue && e.newValue && auth.userId(e.oldValue) !== auth.userId(e.newValue)) window.location.reload();
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [navigate]);
   useEffect(() => {
     const onUnauth = () => { setUser(null); navigate('/login'); };
     /* A 402 means the subscription lapsed while the app was open:

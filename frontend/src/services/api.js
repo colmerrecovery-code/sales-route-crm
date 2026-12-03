@@ -15,12 +15,33 @@ const BASE = import.meta.env.VITE_API_URL || (() => {
   if (port === DEV_PORT) return `${protocol}//${hostname}:${API_PORT}/api`;
   return '/api';   // served by the same server that serves this page
 })();
-const TOKEN_KEY = 'srcrm_token';
+export const TOKEN_KEY = 'srcrm_token';
+
+/* Where the sign-in is kept.
+   "Keep me signed in" (the default): localStorage, which survives closing the
+   app, so GoMichi opened from a phone's home screen goes straight in.
+   Unticked, for a shared computer: sessionStorage, gone when the tab closes.
+   Every read and write is guarded: a private window or a full phone can
+   refuse storage, and that must never stop someone signing in. */
+const box = (name) => { try { return window[name]; } catch { return null; } };
+const read = (name) => { try { return box(name)?.getItem(TOKEN_KEY) || null; } catch { return null; } };
+const write = (name, v) => { try { box(name).setItem(TOKEN_KEY, v); return true; } catch { return false; } };
+const drop = (name) => { try { box(name)?.removeItem(TOKEN_KEY); } catch { /* nothing to drop */ } };
 
 export const auth = {
-  token: () => sessionStorage.getItem(TOKEN_KEY),
-  set: (t) => sessionStorage.setItem(TOKEN_KEY, t),
-  clear: () => sessionStorage.removeItem(TOKEN_KEY),
+  token: () => read('localStorage') || read('sessionStorage'),
+  remembered: () => !!read('localStorage'),
+  /** Store a sign-in. Without `remember`, it stays wherever the current one is. */
+  set: (t, remember = auth.remembered()) => {
+    if (remember && write('localStorage', t)) { drop('sessionStorage'); return; }
+    write('sessionStorage', t);
+    drop('localStorage');
+  },
+  clear: () => { drop('localStorage'); drop('sessionStorage'); },
+  /** The account a sign-in belongs to, read from the token itself (no request). */
+  userId: (t = auth.token()) => {
+    try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).id; } catch { return null; }
+  },
 };
 
 async function request(method, path, body) {
@@ -66,9 +87,11 @@ const qs = (o = {}) => { const p = new URLSearchParams(Object.entries(o).filter(
 let cfgOnce = null;   // map settings don't change mid-session; fetch once
 
 export const api = {
-  login: (email, password) => request('POST', '/auth/login', { email, password }),
+  login: (email, password, remember = true) => request('POST', '/auth/login', { email, password, remember }),
   register: (d) => request('POST', '/auth/register', d),
   me: () => request('GET', '/auth/me'),
+  refreshSignIn: () => request('POST', '/auth/refresh'),
+  signOutEverywhere: () => request('POST', '/auth/signout-all'),
   changePassword: (current_password, new_password) => request('PUT', '/auth/me/password', { current_password, new_password }),
   forgotPassword: (email) => request('POST', '/auth/forgot', { email }),
   resetPassword: (token, new_password) => request('POST', '/auth/reset', { token, new_password }),

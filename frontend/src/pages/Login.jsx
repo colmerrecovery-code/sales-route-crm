@@ -20,7 +20,7 @@ const resetToken = () => {
 export default function Login({ onLogin }) {
   const [token] = useState(resetToken);
   const [mode, setMode] = useState(token ? 'reset' : 'login');
-  const [form, setForm] = useState({ email: '', password: '', full_name: '', accept: false });
+  const [form, setForm] = useState({ email: '', password: '', full_name: '', accept: false, remember: true });
   const [error, setError] = useState(null);
   const [note, setNote] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -48,9 +48,9 @@ export default function Login({ onLogin }) {
         return;
       }
       const res = mode === 'login'
-        ? await api.login(form.email, form.password)
-        : await api.register({ email: form.email, password: form.password, full_name: form.full_name, accept_terms: form.accept });
-      auth.set(res.token);
+        ? await api.login(form.email, form.password, form.remember)
+        : await api.register({ email: form.email, password: form.password, full_name: form.full_name, accept_terms: form.accept, remember: form.remember });
+      auth.set(res.token, form.remember);
       onLogin(await api.me());
     } catch (err) { setError(say(err)); } finally { setBusy(false); }
   }
@@ -88,6 +88,13 @@ export default function Login({ onLogin }) {
               <input type="checkbox" checked={form.accept} onChange={set('accept')} />
               <span>I agree to the <a href="/legal/terms" target="_blank" rel="noreferrer" className="link">Terms of Service</a> and{' '}
                 <a href="/legal/privacy" target="_blank" rel="noreferrer" className="link">Privacy Policy</a>.</span>
+            </label>
+          )}
+          {(mode === 'login' || mode === 'register') && (
+            <label className="agree">
+              <input type="checkbox" checked={form.remember} onChange={set('remember')} />
+              <span>Keep me signed in on this device
+                <span className="small muted" style={{ display: 'block' }}>Untick on a shared or public computer.</span></span>
             </label>
           )}
           {!(mode === 'forgot' && note) && (
