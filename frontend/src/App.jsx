@@ -6,6 +6,7 @@ import ErrorBoundary from './components/ErrorBoundary.jsx';
 import Login from './pages/Login.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Customers from './pages/Customers.jsx';
+import Contacts from './pages/Contacts.jsx';
 import MapView from './pages/MapView.jsx';
 import Trips from './pages/Trips.jsx';
 import TripBuilder from './pages/TripBuilder.jsx';
@@ -49,8 +50,9 @@ export default function App() {
     <Layout user={user} onSignOut={signOut} onUserChange={setUser}>
       <ErrorBoundary resetKey={location.pathname}>
       <Routes>
-        <Route path="/" element={<Dashboard />} />
+        <Route path="/" element={<Dashboard user={user} onSignOut={signOut} />} />
         <Route path="/customers" element={<Customers user={user} onUserChange={setUser} />} />
+        <Route path="/contacts" element={<Contacts />} />
         <Route path="/map" element={<MapView />} />
         <Route path="/trips" element={<Trips />} />
         <Route path="/trips/:id" element={<TripBuilder user={user} />} />

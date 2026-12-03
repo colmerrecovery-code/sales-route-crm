@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../services/api.js';
 import { Lockup } from '../components/Icons.jsx';
+import DataExport from '../components/DataExport.jsx';
 
 const longDate = (d) => d ? new Date(d).toLocaleDateString('en-CA', { month: 'long', day: 'numeric', year: 'numeric' }) : '';
 
@@ -23,6 +24,8 @@ export default function Billing({ user, onUserChange, onSignOut, gate }) {
 
   useEffect(() => {
     load().catch((e) => setErr(e.message));
+    // Arriving from "Download your data": go straight to the downloads.
+    if (window.location.hash === '#data') setTimeout(() => document.getElementById('data')?.scrollIntoView({ behavior: 'smooth' }), 50);
   }, []);
 
   /* Coming back from Stripe after paying: Stripe tells GoMichi a few seconds
@@ -106,5 +109,9 @@ export default function Billing({ user, onUserChange, onSignOut, gate }) {
       {gate && <p className="small muted" style={{ marginBottom: 0 }}><a href="#" className="link" onClick={(e) => { e.preventDefault(); onSignOut(); }}>Sign out</a></p>}
     </div>
   );
-  return gate ? <div className="login">{card}</div> : <div className="page">{card}</div>;
+  /* The downloads sit under the plan on both screens. On the lapsed-account
+     screen they are the one thing that still works without paying. */
+  return gate
+    ? <div className="login"><div className="gate-stack">{card}<DataExport /></div></div>
+    : <div className="page">{card}<DataExport style={{ marginTop: 14 }} /></div>;
 }

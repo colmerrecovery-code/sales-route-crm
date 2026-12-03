@@ -1,8 +1,9 @@
 import { useEffect, useState, useCallback } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { api, TIERS, PROVINCES, provinceParam, fmtDate, daysAgo } from '../services/api.js';
 import { Code, Tier, Temp, Field, Drawer, TouchPill } from '../components/Badges.jsx';
-import { IconPlus, IconPhone, IconNav } from '../components/Icons.jsx';
+import { IconPlus, IconPhone, IconNav, IconMail, IconChat } from '../components/Icons.jsx';
+import ContactForm, { blankContact } from '../components/ContactForm.jsx';
 
 const blank = { name: '', address: '', city: '', postal_code: '', province: 'ON', country: 'Canada', phone: '', tier: 'tier2', temperature: 'warm', notes: '' };
 
@@ -238,11 +239,13 @@ export default function Customers({ user, onUserChange }) {
 
 function CompanyDetail({ company: c, onClose, onEdit, onChange }) {
   const [log, setLog] = useState({ kind: 'visit', summary: '', outcome: '' });
-  const [client, setClient] = useState(null);
+  const [client, setClient] = useState(null);   // the contact being added or edited here, if any
   const refresh = () => api.company(c.id).then(onChange);
   async function addLog(e) { e.preventDefault(); await api.logInteraction(c.id, log); setLog({ kind: 'visit', summary: '', outcome: '' }); refresh(); }
-  async function addClient(e) { e.preventDefault(); await api.createClient(c.id, client); setClient(null); refresh(); }
-  async function remove() { if (confirm(`Delete ${c.name} and all its contacts and history?`)) { await api.deleteCompany(c.id); onClose(); onChange(null); } }
+  async function remove() {
+    const people = c.clients.length ? ` The ${c.clients.length === 1 ? 'person who works' : `${c.clients.length} people who work`} there stay in your Contacts.` : '';
+    if (confirm(`Delete ${c.name} and its visit history?${people}`)) { await api.deleteCompany(c.id); onClose(); onChange(null); }
+  }
   const mapsUrl = c.lat != null ? `https://maps.apple.com/?daddr=${c.lat},${c.lng}` : null;
   const primary = c.clients.find((p) => p.is_primary) || c.clients[0];
 
@@ -287,24 +290,42 @@ function CompanyDetail({ company: c, onClose, onEdit, onChange }) {
       <div className="section">
         <h3>Contacts</h3>
         <div className="list">
-          {c.clients.map((p) => (
-            <div key={p.id} className="list-item">
-              <div><b>{p.first_name} {p.last_name}</b> <span className="small muted">{p.client_code}{p.is_primary ? ' · primary' : ''}</span><div className="small muted">{[p.title, p.email, p.phone].filter(Boolean).join(' · ')}</div></div>
-              <div className="row" style={{ gap: 6 }}>{p.phone && <a className="btn sm good" href={`tel:${p.phone}`}><IconPhone /></a>}<button className="btn sm ghost" onClick={() => api.deleteClient(c.id, p.id).then(refresh)}>Remove</button></div>
+          {c.clients.map((p) => (client?.id === p.id ? (
+            // Edited right where it sits in the list, so it's never off-screen.
+            <div key={p.id} className="card">
+              <h2 style={{ marginBottom: 10 }}>Edit {p.first_name}</h2>
+              <ContactForm initial={client} onCancel={() => setClient(null)}
+                onSaved={() => { setClient(null); refresh(); }}
+                onDeleted={() => { setClient(null); refresh(); }} />
             </div>
-          ))}
-          {client ? (
-            <form className="card list" onSubmit={addClient}>
-              <div className="grid-2">
-                <Field label="First name"><input required value={client.first_name} onChange={(e) => setClient({ ...client, first_name: e.target.value })} /></Field>
-                <Field label="Last name"><input value={client.last_name} onChange={(e) => setClient({ ...client, last_name: e.target.value })} /></Field>
-                <Field label="Title"><input value={client.title} onChange={(e) => setClient({ ...client, title: e.target.value })} /></Field>
-                <Field label="Phone"><input type="tel" value={client.phone} onChange={(e) => setClient({ ...client, phone: e.target.value })} /></Field>
+          ) : (
+            <div key={p.id} className="list-item">
+              <div style={{ minWidth: 0 }}>
+                <b className="name">{p.first_name} {p.last_name}</b>
+                {p.is_primary && <div><span className="pill cyan">Main contact</span></div>}
+                <div className="small muted">{[p.title, p.email].filter(Boolean).join(' · ')}</div>
+                <div className="small muted">{[p.mobile && `Mobile ${p.mobile}`, p.phone && `Work ${p.phone}`].filter(Boolean).join(' · ')}</div>
               </div>
-              <Field label="Email"><input type="email" value={client.email} onChange={(e) => setClient({ ...client, email: e.target.value || null })} /></Field>
-              <div className="row"><button className="btn primary">Save contact</button><button type="button" className="btn ghost" onClick={() => setClient(null)}>Cancel</button></div>
-            </form>
-          ) : <button className="btn" onClick={() => setClient({ first_name: '', last_name: '', title: '', email: '', phone: '', is_primary: c.clients.length === 0 })}><IconPlus />Add contact</button>}
+              <div className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
+                {(p.mobile || p.phone) && <a className="btn sm good" href={`tel:${p.mobile || p.phone}`} aria-label={`Call ${p.first_name}`}><IconPhone /></a>}
+                {p.mobile && <a className="btn sm" href={`sms:${p.mobile}`} aria-label={`Text ${p.first_name}`}><IconChat /></a>}
+                {p.email && <a className="btn sm" href={`mailto:${p.email}`} aria-label={`Email ${p.first_name}`}><IconMail /></a>}
+                <button className="btn sm ghost" onClick={() => setClient(p)}>Edit</button>
+              </div>
+            </div>
+          )))}
+          {client && !client.id ? (
+            <div className="card">
+              <h2 style={{ marginBottom: 10 }}>New contact</h2>
+              <ContactForm initial={client} onCancel={() => setClient(null)}
+                onSaved={() => { setClient(null); refresh(); }} />
+            </div>
+          ) : client ? null : (
+            <div className="row">
+              <button className="btn" onClick={() => setClient({ ...blankContact, company_id: c.id, company_name: c.name, company_city: c.city, company_code: c.company_code, is_primary: c.clients.length === 0 })}><IconPlus />Add contact</button>
+              <Link className="link" to="/contacts">All my contacts</Link>
+            </div>
+          )}
         </div>
       </div>
       {c.notes && <div className="section"><h3>Notes</h3><div className="card" style={{ whiteSpace: 'pre-wrap' }}>{c.notes}</div></div>}

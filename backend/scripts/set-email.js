@@ -33,8 +33,7 @@ if (taken) await bail(`"${TO}" is already used by another account on this Mac. P
 const { rows: [n] } = await query(`
   SELECT (SELECT count(*) FROM companies     WHERE owner_id=$1)::int AS companies,
          (SELECT count(*) FROM road_trips    WHERE owner_id=$1)::int AS trips,
-         (SELECT count(*) FROM clients cl JOIN companies c ON c.id=cl.company_id
-           WHERE c.owner_id=$1)::int AS contacts`, [user.id]);
+         (SELECT count(*) FROM clients       WHERE owner_id=$1)::int AS contacts`, [user.id]);
 
 console.log(`\nAccount: ${user.email}`);
 console.log(`  ${n.companies} customer locations`);

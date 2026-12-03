@@ -1,3 +1,4 @@
+import { cloneElement, isValidElement, useId } from 'react';
 import { TIERS, daysAgo } from '../services/api.js';
 import { IconX } from './Icons.jsx';
 
@@ -15,8 +16,19 @@ export function TouchPill({ next_touch_due, last_contact_at }) {
   return <span className="pill green">On track</span>;
 }
 
+/* The label is tied to its box, so tapping the words puts the cursor in the
+   box and a screen reader says what the box is for. */
 export function Field({ label, error, children }) {
-  return <div className="field"><label>{label}</label>{children}{error && <span className="err">{error[0]}</span>}</div>;
+  const auto = useId();
+  const plain = isValidElement(children) && typeof children.type === 'string';
+  const id = plain ? children.props.id || auto : undefined;
+  return (
+    <div className={`field${error ? ' has-error' : ''}`}>
+      <label htmlFor={id}>{label}</label>
+      {plain && !children.props.id ? cloneElement(children, { id }) : children}
+      {error && <span className="err">{error[0]}</span>}
+    </div>
+  );
 }
 
 export function Drawer({ title, sub, onClose, children }) {

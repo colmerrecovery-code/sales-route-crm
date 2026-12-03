@@ -39,6 +39,28 @@ async function request(method, path, body) {
   return data;
 }
 
+/* Download one of the CSV exports. The sign-in lives in this tab (not in a
+   cookie), so a plain link can't carry it: fetch the file, then hand it to
+   the browser as a download. Works on iPhone Safari too, which asks where
+   to save it. */
+export async function downloadExport(kind) {
+  const res = await fetch(`${BASE}/export/${kind}.csv`, { headers: { Authorization: `Bearer ${auth.token()}` } });
+  if (!res.ok) {
+    if (res.status === 401) { auth.clear(); window.dispatchEvent(new Event('srcrm:unauthorized')); }
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.error || 'The download didn\u2019t work. Please try again.');
+  }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `gomichi-${kind === 'trips' ? 'road-trips' : kind}-${new Date().toLocaleDateString('en-CA')}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
 const qs = (o = {}) => { const p = new URLSearchParams(Object.entries(o).filter(([, v]) => v !== '' && v != null)); const s = p.toString(); return s ? `?${s}` : ''; };
 
 let cfgOnce = null;   // map settings don't change mid-session; fetch once
@@ -67,6 +89,14 @@ export const api = {
   deleteCompany: (id) => request('DELETE', `/companies/${id}`),
   createClient: (companyId, d) => request('POST', `/companies/${companyId}/clients`, d),
   deleteClient: (companyId, id) => request('DELETE', `/companies/${companyId}/clients/${id}`),
+
+  // The rep's own contact book.
+  contacts: (q, limit, offset) => request('GET', `/contacts${qs({ q, limit, offset })}`),
+  contact: (id) => request('GET', `/contacts/${id}`),
+  createContact: (d) => request('POST', '/contacts', d),
+  updateContact: (id, d) => request('PATCH', `/contacts/${id}`, d),
+  deleteContact: (id) => request('DELETE', `/contacts/${id}`),
+  importContacts: (body) => request('POST', '/contacts/import', body),
   logInteraction: (companyId, d) => request('POST', `/companies/${companyId}/interactions`, d),
 
   trips: () => request('GET', '/trips'),

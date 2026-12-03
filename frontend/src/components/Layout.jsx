@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { api } from '../services/api.js';
-import { IconHome, IconPeople, IconMap, IconRoute, Lockup } from './Icons.jsx';
+import { IconHome, IconPeople, IconContacts, IconMap, IconRoute, Lockup } from './Icons.jsx';
 
 const links = [
-  ['/', 'Today', IconHome], ['/customers', 'Customers', IconPeople], ['/map', 'Map', IconMap], ['/trips', 'Road trips', IconRoute],
+  ['/', 'Today', IconHome], ['/customers', 'Customers', IconPeople], ['/contacts', 'Contacts', IconContacts],
+  ['/map', 'Map', IconMap], ['/trips', 'Road trips', IconRoute],
 ];
 
 export default function Layout({ user, onSignOut, onUserChange, children }) {

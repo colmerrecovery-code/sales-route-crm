@@ -71,7 +71,7 @@ h3 { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: u
 .btn.sm { min-height: 36px; padding: 6px 12px; font-size: 13px; }
 .btn.block { width: 100%; }
 .btn:disabled { opacity: .45; cursor: default; }
-.btn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.btn svg { width: 18px; height: 18px; flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field label { font-size: 12px; font-weight: 600; color: var(--muted); }
 input, select, textarea { min-height: 44px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--panel); color: var(--text); width: 100%; }
@@ -79,6 +79,7 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
 input[type=checkbox] { width: 20px; height: 20px; min-height: 0; accent-color: var(--cyan); }
 textarea { min-height: 80px; }
 .field .err { color: var(--red); font-size: 12px; }
+.field.has-error input, .field.has-error select, .field.has-error textarea { border-color: var(--red); }
 .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .grid-3 { display: grid; grid-template-columns: 1fr; gap: 12px; }
@@ -291,3 +292,43 @@ tr.clickable:hover td { background: var(--card-2); }
 /* Plan & billing: the price is the one big number on the page. */
 .price { display: flex; align-items: baseline; gap: 6px; margin: 4px 0 8px; }
 .price .amt { font-size: 40px; font-weight: 800; letter-spacing: -.02em; line-height: 1; }
+
+/* Contact book: a card per person on phones, with Call / Text / Email big
+   enough to hit with a thumb. */
+.contact-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; cursor: pointer; }
+.contact-card:active, .contact-card:hover { background: var(--card-2); }
+.contact-who { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.avatar-sm { width: 40px; height: 40px; border-radius: 50%; background: var(--card-2); color: var(--cyan); display: grid; place-items: center; font: 700 14px var(--display); flex: 0 0 auto; }
+.contact-actions { display: flex; gap: 8px; }
+.contact-actions:empty { display: none; }
+.contact-actions .btn { flex: 1; min-height: 44px; }
+.inline-icon { width: 14px; height: 14px; vertical-align: -2px; margin-left: 6px; stroke: var(--cyan); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.alert .inline-icon { stroke: currentColor; margin: 0 4px 0 0; width: 16px; height: 16px; }
+.import-summary .inline-icon { margin: 0 2px 0 0; }
+/* "Works at your customer": the link between a person and a map pin. */
+.linked-co { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid rgba(34,199,203,.35); background: var(--cyan-dim); border-radius: var(--r-sm); }
+.linked-co > svg { width: 20px; height: 20px; flex: 0 0 auto; stroke: var(--cyan); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.co-suggest { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.co-suggest .btn { justify-content: flex-start; text-align: left; }
+.search-box { position: relative; margin-bottom: 12px; max-width: 560px; }
+.search-box svg { position: absolute; left: 12px; top: 50%; width: 18px; height: 18px; transform: translateY(-50%); stroke: var(--muted); fill: none; stroke-width: 2; stroke-linecap: round; pointer-events: none; }
+.search-box input { padding-left: 38px; }
+/* Import: the whole button is the file picker, so a tap anywhere on it works
+   on every phone (a hidden input behind a label doesn't on some iPhones). */
+.pick-file { position: relative; overflow: hidden; min-height: 56px; font-size: 16px; }
+.pick-file input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+details.card > summary { cursor: pointer; min-height: 28px; }
+.how-to p { margin: 6px 0; line-height: 1.5; }
+.map-row { display: grid; grid-template-columns: 120px 1fr; gap: 10px; align-items: center; font-size: 13px; font-weight: 600; color: var(--muted); }
+.import-summary { padding-left: 20px; line-height: 1.7; margin: 6px 0 12px; }
+.empty-book { max-width: 560px; }
+.empty-book h2 { margin-bottom: 6px; }
+/* Lapsed-account screen: the plan and the downloads, one above the other. */
+.gate-stack { display: flex; flex-direction: column; gap: 14px; width: min(420px, 100%); }
+.gate-stack .card { width: 100%; }
+/* An iPhone zooms the whole page into any box with text under 16px. */
+@media (max-width: 899px) { input, select, textarea { font-size: 16px; } }
+
+/* Phone-only account button on Today (the side menu covers it on a computer). */
+.avatar-btn { width: 44px; height: 44px; border-radius: 50%; background: var(--card-2); color: var(--cyan); border: 1px solid var(--line); font: 700 16px var(--display); cursor: pointer; flex: 0 0 auto; }
+@media (min-width: 900px) { .show-mobile { display: none !important; } }

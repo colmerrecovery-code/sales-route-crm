@@ -11,5 +11,12 @@ export const IconPhone = (p) => <I {...p}><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 
 export const IconNav = (p) => <I {...p}><path d="M3 11l18-8-8 18-2-8z" /></I>;
 export const IconPlus = (p) => <I {...p}><path d="M12 5v14M5 12h14" /></I>;
 export const IconX = (p) => <I {...p}><path d="M6 6l12 12M18 6L6 18" /></I>;
+export const IconContacts = (p) => <I {...p}><rect x="5" y="3" width="15" height="18" rx="2" /><circle cx="12.5" cy="10" r="2.8" /><path d="M8 17a4.5 4.5 0 0 1 9 0M3 7h3M3 12h3M3 17h3" /></I>;
+export const IconMail = (p) => <I {...p}><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 7l9 6 9-6" /></I>;
+export const IconChat = (p) => <I {...p}><path d="M4 5h16v11H9l-5 4z" /></I>;
+export const IconDownload = (p) => <I {...p}><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></I>;
+export const IconUpload = (p) => <I {...p}><path d="M12 16V5M7 10l5-5 5 5M5 20h14" /></I>;
+export const IconLink = (p) => <I {...p}><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></I>;
+export const IconSearch = (p) => <I {...p}><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></I>;
 export const Logo = ({ size = 40 }) => <img src="/brand/gomichi-icon.svg" alt="GoMichi" width={size} height={size} style={{ display: 'block' }} />;
 export const Lockup = ({ className = 'brand-lockup' }) => <img src="/brand/gomichi-logo-reverse.svg" alt="GoMichi — Plan. Visit. Grow." className={className} />;

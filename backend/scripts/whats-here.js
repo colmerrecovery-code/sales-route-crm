@@ -9,8 +9,7 @@ const { rows } = await query(`
   SELECT u.email,
          (SELECT count(*) FROM companies   WHERE owner_id=u.id)::int AS companies,
          (SELECT count(*) FROM road_trips  WHERE owner_id=u.id)::int AS trips,
-         (SELECT count(*) FROM clients cl JOIN companies c ON c.id=cl.company_id
-           WHERE c.owner_id=u.id)::int AS contacts,
+         (SELECT count(*) FROM clients     WHERE owner_id=u.id)::int AS contacts,
          to_char(u.created_at,'Mon DD YYYY') AS made
     FROM users u ORDER BY companies DESC, u.created_at`);
 

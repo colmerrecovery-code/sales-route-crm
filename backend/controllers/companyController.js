@@ -55,18 +55,16 @@ export async function remove(req, res) {
 }
 
 // Clients ----------------------------------------------------------------
-export const clientSchema = z.object({
-  first_name: z.string().trim().min(1), last_name: str, title: str, email: z.string().email().nullish(),
-  phone: str, is_primary: z.boolean().optional(), notes: str,
-});
+/* The older, customer-shaped way in. The contact book (/api/contacts) is the
+   main one now; these stay so nothing that still calls them breaks. */
 export async function createClient(req, res) {
-  const client = await Clients.create(req.user.id, req.params.id, req.body);
+  const client = await Clients.create(req.user.id, { ...req.body, company_id: req.params.id });
   if (!client) return res.status(404).json({ error: 'Company not found' });
   res.status(201).json(client);
 }
 export async function updateClient(req, res) {
   const client = await Clients.update(req.user.id, req.params.clientId, req.body);
-  if (!client) return res.status(404).json({ error: 'Client not found' });
+  if (!client || client.error) return res.status(404).json({ error: 'Client not found' });
   res.json(client);
 }
 export async function removeClient(req, res) {

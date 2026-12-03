@@ -8,6 +8,8 @@ import morgan from 'morgan';
 import authRoutes from './routes/auth.js';
 import companyRoutes from './routes/companies.js';
 import tripRoutes from './routes/trips.js';
+import contactRoutes from './routes/contacts.js';
+import exportRoutes from './routes/export.js';
 import surveyRoutes from './routes/survey.js';
 import billingRoutes, { webhook as stripeWebhook, requireActive } from './routes/billing.js';
 import { fileURLToPath } from 'node:url';
@@ -44,6 +46,9 @@ app.use(cors({ origin: (process.env.CORS_ORIGIN || '*').split(',') }));
 // Stripe's webhook must see the body exactly as Stripe sent it to check the
 // signature, so it is read raw, before the JSON parser below.
 app.post('/api/billing/webhook', express.raw({ type: 'application/json' }), stripeWebhook);
+// A whole address book arrives in one request; 10,000 contacts is a few MB.
+// Read here, the general 1 MB limit below sees the body already parsed.
+app.post('/api/contacts/import', express.json({ limit: '20mb' }));
 app.use(express.json({ limit: '1mb' }));
 app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
 
@@ -56,6 +61,10 @@ app.use('/api/auth', authRoutes);
 app.use('/api/billing', requireAuth, billingRoutes);
 app.use('/api/companies', requireAuth, requireActive, companyRoutes);
 app.use('/api/trips', requireAuth, requireActive, tripRoutes);
+app.use('/api/contacts', requireAuth, requireActive, contactRoutes);
+// Sign-in only, no subscription check: the Terms promise people can always
+// take their data with them, including after they stop paying.
+app.use('/api/export', requireAuth, exportRoutes);
 // Public survey: submitting needs no account; reading the answers does.
 app.use('/api/survey', surveyRoutes);
 

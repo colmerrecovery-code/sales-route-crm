@@ -84,6 +84,12 @@ if (!flag('confirm')) {
   process.exit(0);
 }
 
+/* Deleting a customer no longer takes its contacts with it (migration 008
+   keeps them in the contact book). This clean-up is meant to remove the
+   records whole, as the CSV above says, so the contacts go first. */
+await query(
+  `DELETE FROM clients cl USING companies c
+    WHERE cl.company_id = c.id AND c.owner_id = $1 AND ${INCOMPLETE}`, [user.id]);
 const { rowCount } = await query(
   `DELETE FROM companies c WHERE c.owner_id = $1 AND ${INCOMPLETE}`, [user.id]);
 const { rows: [left] } = await query('SELECT count(*)::int AS n FROM companies WHERE owner_id=$1', [user.id]);

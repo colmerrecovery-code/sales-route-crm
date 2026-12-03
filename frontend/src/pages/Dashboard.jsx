@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, fmtDate, fmtKm, fmtDur, fmtTime, provinceParam } from '../services/api.js';
 import { Code, Ring, TouchPill } from '../components/Badges.jsx';
+import AccountSheet from '../components/AccountSheet.jsx';
 import { IconCheck, IconClock, IconFlame, IconNav, IconPhone, IconRefresh, IconRoute } from '../components/Icons.jsx';
 
 /* Today, as the calendar on the wall has it. Trip dates are plain dates stored
@@ -16,7 +17,8 @@ const dayOnly = (iso) => (iso ? String(iso).slice(0, 10) : null);
 const addDays = (iso, n) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 const dayGap = (from, to) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86400000);
 
-export default function Dashboard() {
+export default function Dashboard({ user, onSignOut }) {
+  const [account, setAccount] = useState(false);
   const [stats, setStats] = useState([]);
   const [due, setDue] = useState([]);
   const [leads, setLeads] = useState([]);
@@ -150,8 +152,16 @@ export default function Dashboard() {
     <div className="page">
       <div className="page-head">
         <div><div className="eyebrow">{new Date().toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric' })}</div><h1>Today</h1></div>
-        <Link className="btn primary" to="/trips"><IconRoute />Plan a road trip</Link>
+        <div className="row" style={{ gap: 8 }}>
+          <Link className="btn primary" to="/trips"><IconRoute />Plan a road trip</Link>
+          {user && (
+            <button className="avatar-btn show-mobile" onClick={() => setAccount(true)} aria-label="Your account, billing and sign out">
+              {(user.full_name || '?')[0].toUpperCase()}
+            </button>
+          )}
+        </div>
       </div>
+      {account && <AccountSheet user={user} onClose={() => setAccount(false)} onSignOut={onSignOut} />}
 
       {todayRoute && (
         <div className="card" style={{ marginBottom: 14 }}>

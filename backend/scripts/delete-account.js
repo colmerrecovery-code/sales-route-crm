@@ -23,8 +23,7 @@ if (!user) { console.error(`No account with the email "${EMAIL}".`); await pool.
 
 const { rows: [counts] } = await query(`
   SELECT (SELECT count(*)::int FROM companies WHERE owner_id=$1)                                   AS companies,
-         (SELECT count(*)::int FROM clients cl JOIN companies c ON c.id=cl.company_id
-           WHERE c.owner_id=$1)                                                                    AS contacts,
+         (SELECT count(*)::int FROM clients WHERE owner_id=$1)                                     AS contacts,
          (SELECT count(*)::int FROM road_trips WHERE owner_id=$1)                                  AS trips,
          (SELECT count(*)::int FROM interactions WHERE user_id=$1)                                 AS interactions`,
   [user.id]);

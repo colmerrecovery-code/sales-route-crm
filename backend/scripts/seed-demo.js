@@ -36,8 +36,10 @@ const { rows: [user] } = await query(
    RETURNING id, email`,
   [EMAIL, hash, 'Sample Account', `${HOME.address}, ${HOME.city}`, HOME.lat, HOME.lng]);
 
-// Wipe only this account's data. Cascades clear customers, clients and interactions.
+// Wipe only this account's data. Cascades clear customers and interactions;
+// contacts outlive a deleted customer now, so they are cleared by hand.
 await query('DELETE FROM road_trips WHERE owner_id=$1', [user.id]);
+await query('DELETE FROM clients WHERE owner_id=$1', [user.id]);
 await query('DELETE FROM companies WHERE owner_id=$1', [user.id]);
 
 let n = 0, contacts = 0, logs = 0;
