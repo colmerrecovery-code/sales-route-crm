@@ -75,7 +75,7 @@ export async function downloadExport(kind) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `gomichi-${kind === 'trips' ? 'road-trips' : kind}-${new Date().toLocaleDateString('en-CA')}.csv`;
+  a.download = `gomichi-${kind === 'trips' ? 'road-trips' : kind === 'assessments' ? 'needs-assessments' : kind}-${new Date().toLocaleDateString('en-CA')}.csv`;
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -129,6 +129,16 @@ export const api = {
   deleteFollowUp: (id) => request('DELETE', `/follow-ups/${id}`),
   aiStatus: () => request('GET', '/follow-ups/ai'),
   draftEmail: (d) => request('POST', '/follow-ups/draft-email', d),
+
+  // Needs assessments: the rep's questions, and each customer's answers.
+  assessmentQuestions: () => request('GET', '/assessments/questions'),
+  saveAssessmentQuestions: (questions) => request('PUT', '/assessments/questions', { questions }),
+  assessments: (f) => request('GET', `/assessments${qs(f || {})}`),
+  assessment: (id) => request('GET', `/assessments/${id}`),
+  createAssessment: (d) => request('POST', '/assessments', d),
+  answerAssessment: (id, answers) => request('POST', `/assessments/${id}/answers`, { answers }),
+  resummarizeAssessment: (id) => request('POST', `/assessments/${id}/summary`),
+  deleteAssessment: (id) => request('DELETE', `/assessments/${id}`),
 
   trips: () => request('GET', '/trips'),
   trip: (id) => request('GET', `/trips/${id}`),

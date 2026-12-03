@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { query } from '../config/db.js';
+import { pairs } from '../services/assessmentQuestions.js';
 
 /**
  * "Your data is yours, and you can export it whenever you like."
@@ -129,6 +130,30 @@ r.get('/follow-ups.csv', async (req, res) => {
   sendCsv(res, 'follow-ups',
     ['Due', 'Reminder', 'Customer Code', 'Customer', 'Contact', 'Done', 'Added'],
     rows.map((f) => [f.due, f.note, f.company_code, f.company, f.contact, f.done, f.added]));
+});
+
+r.get('/assessments.csv', async (req, res) => {
+  const { rows } = await query(
+    `SELECT to_char(a.created_at AT TIME ZONE '${TZ}', 'YYYY-MM-DD') AS sent,
+            to_char(a.completed_at AT TIME ZONE '${TZ}', 'YYYY-MM-DD') AS answered, a.mode,
+            COALESCE(co.name, a.company_name, cl.company_name, clco.name) AS company,
+            COALESCE(NULLIF(btrim(cl.first_name || ' ' || coalesce(cl.last_name, '')), ''), a.client_name) AS contact,
+            a.questions, a.answers, a.summary
+       FROM assessments a
+       LEFT JOIN companies co ON co.id = a.company_id
+       LEFT JOIN clients cl ON cl.id = a.client_id
+       LEFT JOIN companies clco ON clco.id = cl.company_id
+      WHERE a.owner_id = $1 ORDER BY a.created_at DESC`, [req.user.id]);
+  // One row per answer, so the file reads like the sheet itself.
+  const out = [];
+  for (const a of rows) {
+    const how = a.mode === 'in_person' ? 'Filled in together' : 'Link';
+    if (!a.answered) { out.push([a.sent, '', how, a.company, a.contact, '', 'Not answered yet']); continue; }
+    for (const { q, a: ans } of pairs(a.questions, a.answers)) out.push([a.sent, a.answered, how, a.company, a.contact, q, ans]);
+    if (a.summary) out.push([a.sent, a.answered, how, a.company, a.contact, 'Summary of needs', a.summary]);
+  }
+  sendCsv(res, 'needs-assessments',
+    ['Sent', 'Answered', 'How', 'Customer', 'Contact', 'Question', 'Answer'], out);
 });
 
 export default r;

@@ -152,8 +152,8 @@ const PURPOSES = [
  * `to`: { client_id?, company_id?, follow_up_id?, email?, name? }
  */
 export function EmailWriter({ to, onClose, onDone }) {
-  const [purpose, setPurpose] = useState(to.follow_up_id ? 'promised' : 'thanks');
-  const [notes, setNotes] = useState('');
+  const [purpose, setPurpose] = useState(to.purpose || (to.follow_up_id ? 'promised' : 'thanks'));
+  const [notes, setNotes] = useState(to.notes || '');
   const [draft, setDraft] = useState(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);

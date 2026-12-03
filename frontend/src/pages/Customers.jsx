@@ -5,6 +5,7 @@ import { Code, Tier, Temp, Field, Drawer, TouchPill } from '../components/Badges
 import { IconPlus, IconPhone, IconNav, IconMail, IconChat } from '../components/Icons.jsx';
 import ContactForm, { blankContact } from '../components/ContactForm.jsx';
 import { EmailWriter, FollowUpSection } from '../components/FollowUps.jsx';
+import { AssessmentSection } from '../components/Assessments.jsx';
 
 const blank = { name: '', address: '', city: '', postal_code: '', province: 'ON', country: 'Canada', phone: '', tier: 'tier2', temperature: 'warm', notes: '' };
 
@@ -288,6 +289,9 @@ function CompanyDetail({ company: c, onClose, onEdit, onChange }) {
         onWrite={(f) => f.client_id
           ? setWriting({ follow_up_id: f.id, company_id: c.id, client_id: f.client_id, email: f.client_email, name: f.client_first_name || f.client_name })
           : writeTo({ follow_up_id: f.id })} />
+
+      <AssessmentSection key={`a-${c.id}`} onWrite={(t) => setWriting(t)}
+        target={{ company_id: c.id, client_id: emailee?.id || null, first_name: emailee?.first_name, email: emailee?.email, mobile: emailee?.mobile, name: c.name }} />
 
       <div className="section">
         <h3>Log an interaction</h3>

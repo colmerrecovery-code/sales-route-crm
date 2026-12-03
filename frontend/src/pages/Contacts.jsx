@@ -5,6 +5,7 @@ import { Drawer } from '../components/Badges.jsx';
 import ContactForm, { blankContact } from '../components/ContactForm.jsx';
 import ImportContacts from '../components/ImportContacts.jsx';
 import { EmailWriter, FollowUpSection } from '../components/FollowUps.jsx';
+import { AssessmentSection } from '../components/Assessments.jsx';
 import { IconPlus, IconPhone, IconMail, IconChat, IconUpload, IconDownload, IconLink, IconSearch } from '../components/Icons.jsx';
 
 const PAGE = 50;
@@ -66,6 +67,9 @@ function ContactDetail({ c, onClose, onEdit, onWrite }) {
 
       <FollowUpSection key={c.id} client_id={c.id} about={c.first_name}
         onWrite={(f) => onWrite({ follow_up_id: f.id, client_id: c.id, company_id: c.company_id, email: c.email, name: c.first_name })} />
+
+      <AssessmentSection key={`a-${c.id}`} onWrite={onWrite}
+        target={{ client_id: c.id, company_id: c.company_id, first_name: c.first_name, email: c.email, mobile: c.mobile, name: [c.first_name, c.last_name].filter(Boolean).join(' ') }} />
 
       {c.notes && <div className="section"><h3>Notes</h3><div className="card" style={{ whiteSpace: 'pre-wrap' }}>{c.notes}</div></div>}
 

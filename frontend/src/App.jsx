@@ -11,6 +11,7 @@ import MapView from './pages/MapView.jsx';
 import Trips from './pages/Trips.jsx';
 import TripBuilder from './pages/TripBuilder.jsx';
 import Billing from './pages/Billing.jsx';
+import AssessmentRoute from './pages/AssessmentRoute.jsx';
 
 export default function App() {
   const [user, setUser] = useState(undefined); // undefined = loading
@@ -74,6 +75,7 @@ export default function App() {
         <Route path="/trips" element={<Trips />} />
         <Route path="/trips/:id" element={<TripBuilder user={user} />} />
         <Route path="/billing" element={<Billing user={user} onUserChange={setUser} />} />
+        <Route path="/assessments/:id" element={<AssessmentRoute />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       </ErrorBoundary>

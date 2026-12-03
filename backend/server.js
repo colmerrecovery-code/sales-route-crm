@@ -10,6 +10,8 @@ import companyRoutes from './routes/companies.js';
 import tripRoutes from './routes/trips.js';
 import contactRoutes from './routes/contacts.js';
 import followUpRoutes from './routes/followUps.js';
+import assessmentRoutes from './routes/assessments.js';
+import assessRoutes from './routes/assess.js';
 import exportRoutes from './routes/export.js';
 import surveyRoutes from './routes/survey.js';
 import billingRoutes, { webhook as stripeWebhook, requireActive } from './routes/billing.js';
@@ -64,6 +66,9 @@ app.use('/api/companies', requireAuth, requireActive, companyRoutes);
 app.use('/api/trips', requireAuth, requireActive, tripRoutes);
 app.use('/api/contacts', requireAuth, requireActive, contactRoutes);
 app.use('/api/follow-ups', requireAuth, requireActive, followUpRoutes);
+app.use('/api/assessments', requireAuth, requireActive, assessmentRoutes);
+// The customer's answer page: no account, the secret link is the key.
+app.use('/api/assess', assessRoutes);
 // Sign-in only, no subscription check: the Terms promise people can always
 // take their data with them, including after they stop paying.
 app.use('/api/export', requireAuth, exportRoutes);
@@ -77,6 +82,16 @@ const SURVEY = fileURLToPath(new URL('./public/survey', import.meta.url));
 app.use('/survey', express.static(SURVEY));
 const POLL = fileURLToPath(new URL('./public/poll', import.meta.url));
 app.use('/poll', express.static(POLL));
+/* A customer answering a rep's needs-assessment questions: /a/<secret>. A
+   plain page like the survey, so the customer never meets a sign-in screen. */
+const ASSESS = fileURLToPath(new URL('./public/assess', import.meta.url));
+app.use('/a', express.static(ASSESS, { index: false }));
+app.get('/a/:token', (_req, res) => {
+  res.set('Cache-Control', 'no-store');
+  // Keep the secret link out of anything the page loads from elsewhere.
+  res.set('Referrer-Policy', 'no-referrer');
+  res.sendFile(path.join(ASSESS, 'index.html'));
+});
 const LEGAL = fileURLToPath(new URL('./public/legal', import.meta.url));
 app.use('/legal', express.static(LEGAL, { extensions: ['html'] }));
 

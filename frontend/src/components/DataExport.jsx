@@ -8,6 +8,7 @@ const FILES = [
   ['history', 'Visit & call history'],
   ['trips', 'Road trips'],
   ['follow-ups', 'Follow-ups'],
+  ['assessments', 'Needs assessments'],
 ];
 
 /**

@@ -74,8 +74,11 @@ export function parseDraft(text) {
   return null;
 }
 
-export async function draftFollowUp(details) {
-  if (!aiReady()) throw new AiError('AI emails are not switched on yet.');
+/* One call to Claude: a system prompt, one message, the reply's text. Every
+   failure becomes an AiError with a plain message for the rep; the details
+   go to Render's log for Troy. */
+async function ask({ system, content, max_tokens = 700 }) {
+  if (!aiReady()) throw new AiError('AI features are not switched on yet.');
   let res;
   try {
     // ANTHROPIC_BASE_URL is only for testing against a stand-in server.
@@ -86,31 +89,44 @@ export async function draftFollowUp(details) {
         'x-api-key': process.env.ANTHROPIC_API_KEY,
         'anthropic-version': '2023-06-01',
       },
-      body: JSON.stringify({
-        model: MODEL(),
-        max_tokens: 700,
-        system: SYSTEM,
-        messages: [{ role: 'user', content: describe(details) }],
-      }),
+      body: JSON.stringify({ model: MODEL(), max_tokens, system, messages: [{ role: 'user', content }] }),
       signal: AbortSignal.timeout(45000),
     });
   } catch (e) {
-    console.error('AI draft: request failed -', e.message);
-    throw new AiError('The email writer didn’t answer. Please try again in a minute.');
+    console.error('AI: request failed -', e.message);
+    throw new AiError('The AI didn\u2019t answer. Please try again in a minute.');
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const msg = data?.error?.message || `HTTP ${res.status}`;
-    // Logged for Troy in Render's log; reps get a plain message.
-    console.error(`AI draft: Anthropic said ${res.status} - ${msg}`);
-    if (/credit balance/i.test(msg)) {
-      throw new AiError('The email writer is paused for now. You can still write the email yourself.');
-    }
-    if (res.status === 429 || res.status === 529) throw new AiError('The email writer is busy. Please try again in a minute.');
-    throw new AiError('The email writer couldn’t write that one. Please try again.');
+    console.error(`AI: Anthropic said ${res.status} - ${msg}`);
+    if (/credit balance/i.test(msg)) throw new AiError('The AI is paused for now. You can still do this yourself.');
+    if (res.status === 429 || res.status === 529) throw new AiError('The AI is busy. Please try again in a minute.');
+    throw new AiError('The AI couldn\u2019t do that one. Please try again.');
   }
-  const text = (data.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('');
-  const draft = parseDraft(text);
+  return (data.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('');
+}
+
+export async function draftFollowUp(details) {
+  const draft = parseDraft(await ask({ system: SYSTEM, content: describe(details) }));
   if (!draft) throw new AiError('The email writer came back empty. Please try again.');
   return draft;
+}
+
+const NEEDS = `You help a field sales rep in Canada understand a business customer's needs. You are given the customer's answers to the rep's needs-assessment questions.
+
+Write a short summary for the rep, in plain Canadian English, as 3 to 6 lines, each starting with "- ". Cover what the customer needs, why, how soon, who decides and budget, but only where the answers say so. End with one line starting "- Next step:" suggesting the single most useful thing the rep could do next.
+
+Use only what the answers say. Never invent facts, products, prices or dates. If the answers are very thin, say so in one line and suggest a conversation. Reply with only the lines, nothing else.`;
+
+/** A few lines on what the customer needs, from their answers. */
+export async function summarizeNeeds({ person, company, qa }) {
+  const lines = [];
+  if (person) lines.push(`Customer: ${person}`);
+  if (company) lines.push(`Company: ${company}`);
+  lines.push('Their answers:');
+  for (const { q, a } of qa) lines.push(`Q: ${q}\nA: ${a || '(no answer)'}`);
+  const text = (await ask({ system: NEEDS, content: lines.join('\n'), max_tokens: 500 })).trim();
+  if (!text) throw new AiError('The AI came back empty. Please try again.');
+  return text.slice(0, 3000);
 }

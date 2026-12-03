@@ -1,0 +1,40 @@
+/* The customer's answer page. Light, calm and very easy to use: big text,
+   big boxes, one clear button. GoMichi's navy and teal. */
+:root{--bg:#f4f7fa;--ink:#0d1b2a;--mute:#4a5b6c;--card:#fff;--line:#c6d1dc;--navy:#05223F;--teal:#077A80;--teal-soft:#e3f3f3;--err:#8a1c12;--err-bg:#fde8e4}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:18px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2{line-height:1.15;margin:0;letter-spacing:-.01em}
+.top{background:var(--navy);color:#fff;padding:26px max(5vw,18px) 34px}
+.top .in,.wrap{max-width:640px;margin:0 auto}
+.brand{font-weight:600;font-size:16px;color:#9fe3e3}
+.top h1{font-size:clamp(28px,6.5vw,38px);margin-top:6px}
+.top p{margin:10px 0 0;font-size:17px;color:#dbe6f0}
+.wrap{padding:0 max(5vw,18px) 48px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(20px,5vw,30px);margin-top:-18px;position:relative}
+.q{padding:22px 0;border-top:1px solid var(--line)}
+.q:first-of-type{border-top:0;padding-top:4px}
+.q label.qt,.q .qt{display:block;font-weight:700;font-size:19px}
+.q .num{color:var(--teal);margin-right:6px}
+.q .hint{display:block;color:var(--mute);font-size:15px;font-weight:400;margin-top:2px}
+textarea{width:100%;margin-top:10px;min-height:110px;font:18px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:14px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);resize:vertical}
+textarea:focus,.opt:focus-visible,.btn:focus-visible{outline:3px solid var(--teal);outline-offset:2px;border-color:var(--teal)}
+.opts{display:grid;gap:10px;margin-top:12px}
+.opt{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:14px 16px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);font:500 18px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:left;cursor:pointer}
+.opt:hover{border-color:var(--teal)}
+.opt[aria-pressed=true]{background:var(--teal-soft);border-color:var(--teal);font-weight:700}
+.box{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--teal);display:grid;place-items:center;font-size:15px;font-weight:700;color:#fff}
+.multi .box{border-radius:7px}
+.opt[aria-pressed=true] .box{background:var(--teal)}
+.opt[aria-pressed=true] .box::after{content:"\2713"}
+.btn{display:block;width:100%;min-height:64px;margin-top:20px;border:0;border-radius:14px;background:var(--teal);color:#fff;font:700 20px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;cursor:pointer}
+.btn:disabled{opacity:.55;cursor:default}
+.err{background:var(--err-bg);color:var(--err);border-radius:12px;padding:14px 16px;margin-top:16px;font-weight:600}
+.muted{color:var(--mute)}
+.done{text-align:center;padding:16px 0}
+.tick{width:72px;height:72px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;font-size:38px;margin:0 auto 16px}
+.done h2{font-size:28px}
+.done p{margin:10px 0 0;color:var(--mute)}
+.foot{font-size:14px;color:var(--mute);text-align:center;margin-top:22px}
+.foot a{color:var(--mute)}
+.saved{font-size:14px;color:var(--mute);margin-top:10px;text-align:center}
