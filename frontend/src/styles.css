@@ -405,3 +405,14 @@ details.card > summary { cursor: pointer; min-height: 28px; }
 .pic-bar.bottom { border-radius: 999px; justify-content: center; position: relative; }
 .pic-bar.bottom .pic-lines { position: absolute; left: 12px; display: flex; }
 .alert.trapped { margin-bottom: 14px; font-size: 16px; }
+
+/* Installed on an iPhone, GoMichi runs full screen with the clock and battery
+   drawn over the page (black-translucent status bar). Without this, anything
+   scrolled up slides under the clock and shows blurred there, as on Troy's
+   iPhone 15 (Dec 8 2026). A solid navy strip the height of the status bar
+   keeps the page stopping cleanly below it. In Safari the inset is 0, so the
+   strip has no height and nothing changes. */
+body::before {
+  content: ''; position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+  height: env(safe-area-inset-top, 0px); background: var(--bg); pointer-events: none;
+}
