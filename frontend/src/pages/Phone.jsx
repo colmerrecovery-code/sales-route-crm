@@ -37,6 +37,20 @@ function useInstallOffer() {
 
 const site = () => window.location.host;
 
+/* Opened inside another app's built-in browser (the Google app, Gmail,
+   Facebook, Instagram, LinkedIn...)? Those can't add a Home Screen icon,
+   which is exactly where Troy got stuck on his own iPhone. */
+export function inAppBrowser() {
+  const ua = navigator.userAgent || '';
+  if (/\bGSA\//.test(ua)) return 'the Google app';
+  if (/FBAN|FBAV|FB_IAB/.test(ua)) return 'Facebook';
+  if (/Instagram/.test(ua)) return 'Instagram';
+  if (/LinkedInApp/.test(ua)) return 'LinkedIn';
+  if (/GmailApp|com\.google\.Gmail/i.test(ua)) return 'Gmail';
+  if (/\bwv\)/.test(ua)) return 'another app';   // Android in-app browser
+  return null;
+}
+
 /* ---------- the little pictures ---------- */
 const Pic = ({ children, label }) => <div className="pic" role="img" aria-label={label}>{children}</div>;
 const ShareIcon = () => (
@@ -63,26 +77,38 @@ const HomeIcon = () => (
   </Pic>
 );
 
+const Lines = () => (
+  <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9" stroke="#1c1c1e" strokeWidth="2" strokeLinecap="round" /></svg>
+);
+const DownArrow = () => (
+  <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="#1c1c1e" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+);
+
 const STEPS = {
   iphone: [
-    { t: <>Open <b>Safari</b> and go to <b>{site()}</b></>, pic: <Address /> },
     {
-      t: <>Tap the <b>Share</b> button: a square with an arrow pointing up</>,
-      note: <>On newer iPhones, tap the <b>&bull;&bull;&bull;</b> button at the bottom right first, then <b>Share</b>.</>,
-      pic: <Pic label="Safari's Share button, and the three-dot button"><div className="pic-row center"><span className="pic-btn"><ShareIcon /></span><span className="pic-or">or</span><span className="pic-btn"><Dots /></span></div></Pic>,
+      t: <>Open the <b>Safari</b> app and go to <b>{site()}</b></>,
+      note: <>The blue compass icon. <b>Not the Google app or Gmail</b>: they look like a browser but can&rsquo;t add icons. Tap the address bar at the bottom of the screen, type the address, tap <b>Go</b>. No need to sign in yet.</>,
+      pic: <Pic label={`Safari's address bar at the bottom of the screen, showing ${site()}`}><div className="pic-bar bottom"><span className="pic-lines"><Lines /></span>{site()}</div></Pic>,
     },
     {
-      t: <>Scroll down and tap <b>Add to Home Screen</b></>,
-      pic: <Pic label="The Add to Home Screen row in the Share menu"><div className="pic-menu"><div className="pic-item dim">Copy</div><div className="pic-item on">Add to Home Screen <PlusSquare /></div><div className="pic-item dim">Add Bookmark</div></div></Pic>,
+      t: <>Tap the <b>three lines</b> at the left of the address bar, then <b>Share</b></>,
+      note: <>On older iPhones, tap the <b>Share</b> button instead: a square with an arrow pointing up.</>,
+      pic: <Pic label="The three-lines button in Safari's address bar, or the Share button"><div className="pic-row center"><span className="pic-btn"><Lines /></span><span className="pic-or">then Share, or</span><span className="pic-btn"><ShareIcon /></span></div></Pic>,
+    },
+    {
+      t: <>Tap <b>View More</b>, then <b>Add to Home Screen</b></>,
+      note: <>If you can already see <b>Add to Home Screen</b>, just tap it.</>,
+      pic: <Pic label="The View More button, then the Add to Home Screen row"><div className="pic-row center" style={{ marginBottom: 10 }}><span className="pic-btn"><DownArrow /></span><span className="pic-or">View More</span></div><div className="pic-menu"><div className="pic-item dim">Copy</div><div className="pic-item on">Add to Home Screen <PlusSquare /></div><div className="pic-item dim">Add Bookmark</div></div></Pic>,
     },
     {
       t: <>If you see <b>Open as Web App</b>, leave it on. Then tap <b>Add</b></>,
       pic: <Pic label="Open as Web App switched on, and the Add button"><div className="pic-menu"><div className="pic-item">Open as Web App <span className="pic-switch" /></div><div className="pic-item right"><span className="pic-add">Add</span></div></div></Pic>,
     },
-    { t: <>Open GoMichi from its new icon and sign in once</>, note: <>Leave <b>Keep me signed in on this device</b> ticked, and GoMichi opens straight to Today from then on.</>, pic: <HomeIcon /> },
+    { t: <>Open GoMichi from its new icon and sign in there</>, note: <>Your iPhone keeps the app&rsquo;s sign-in separate from Safari&rsquo;s, so sign in once inside the app. Leave <b>Keep me signed in on this device</b> ticked, and GoMichi opens straight to Today from then on.</>, pic: <HomeIcon /> },
   ],
   android: [
-    { t: <>Open <b>Chrome</b> and go to <b>{site()}</b></>, pic: <Address /> },
+    { t: <>Open the <b>Chrome</b> app and go to <b>{site()}</b></>, note: <><b>Not the Google app</b>: it can&rsquo;t add icons.</>, pic: <Address /> },
     {
       t: <>Tap the <b>menu</b> button: three dots at the top right</>,
       pic: <Pic label="Chrome's three-dot menu button"><div className="pic-row right"><span className="pic-btn"><Dots vertical /></span></div></Pic>,
@@ -95,7 +121,7 @@ const STEPS = {
       t: <>Tap <b>Install</b> (or <b>Add</b>)</>,
       pic: <Pic label="The Install button"><div className="pic-menu"><div className="pic-item">Install GoMichi?</div><div className="pic-item right"><span className="pic-add green">Install</span></div></div></Pic>,
     },
-    { t: <>Open GoMichi from its new icon and sign in once</>, note: <>Leave <b>Keep me signed in on this device</b> ticked, and GoMichi opens straight to Today from then on.</>, pic: <HomeIcon /> },
+    { t: <>Open GoMichi from its new icon and sign in there</>, note: <>Leave <b>Keep me signed in on this device</b> ticked, and GoMichi opens straight to Today from then on.</>, pic: <HomeIcon /> },
   ],
 };
 
@@ -106,6 +132,12 @@ export default function Phone({ user, onUserChange }) {
   const [mail, setMail] = useState(null);   // { busy } | { ok, msg }
   const offer = useInstallOffer();
   const installed = isStandalone();
+  const trapped = !installed && here !== 'computer' ? inAppBrowser() : null;
+  const [copied, setCopied] = useState(false);
+  async function copyLink() {
+    try { await navigator.clipboard.writeText(`https://${site()}`); setCopied(true); }
+    catch { setCopied(false); window.prompt('Copy this address:', `https://${site()}`); }
+  }
 
   /* Having opened the steps, the reminder card on Today has done its job. */
   useEffect(() => { if (!user?.phone_tip_dismissed) api.dismissPhoneTip().then((u) => u && onUserChange?.(u)).catch(() => {}); }, []);
@@ -134,6 +166,14 @@ export default function Phone({ user, onUserChange }) {
       )}
       <h1>Add GoMichi to your phone</h1>
       <p className="lead">It takes about a minute. No app store, nothing to download. GoMichi gets its own icon and opens full screen, like any app.</p>
+
+      {trapped && (
+        <div className="alert warn trapped" role="alert">
+          <b>You&rsquo;re inside {trapped}, which can&rsquo;t add GoMichi to your Home Screen.</b>
+          {' '}Copy the address, then open the <b>{here === 'android' ? 'Chrome' : 'Safari'}</b> app itself, paste it in the address bar and follow the steps below.
+          <button className="btn primary big block" style={{ marginTop: 10 }} onClick={copyLink}>{copied ? 'Copied! Now open ' + (here === 'android' ? 'Chrome' : 'Safari') : 'Copy the address'}</button>
+        </div>
+      )}
 
       {installed ? (
         <div className="alert ok" role="status">GoMichi is already on this phone&rsquo;s Home Screen. You&rsquo;re all set.</div>

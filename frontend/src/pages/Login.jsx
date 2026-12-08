@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { api, auth } from '../services/api.js';
 import { Field } from '../components/Badges.jsx';
 import { Lockup } from '../components/Icons.jsx';
+import { inAppBrowser, phoneKind } from './Phone.jsx';
 
 /* The first message a validation error carries, so a person reads
    "Use at least 8 characters" rather than "Check the highlighted fields". */
@@ -70,6 +71,13 @@ export default function Login({ onLogin }) {
         <Lockup />
         <h1>{title}</h1>
         <p className="muted" style={{ marginTop: 0 }}>{intro}</p>
+        {/* Opened from the welcome email inside Gmail or the Google app: those
+            can't add GoMichi to the Home Screen, so say so before they sign in. */}
+        {window.location.pathname === '/phone' && inAppBrowser() && (
+          <div className="alert warn" role="alert" style={{ marginBottom: 12 }}>
+            You&rsquo;re inside {inAppBrowser()}, which can&rsquo;t add GoMichi to your Home Screen. Open the <b>{phoneKind() === 'android' ? 'Chrome' : 'Safari'}</b> app itself and go to <b>{window.location.host}/phone</b>.
+          </div>
+        )}
         {error && <div className="alert" role="alert" style={{ marginBottom: 12 }}>{error}</div>}
         {note && <div className="alert ok" role="status" style={{ marginBottom: 12 }}>{note}</div>}
         <div className="list">

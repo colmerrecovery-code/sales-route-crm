@@ -12,19 +12,23 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const firstName = (full) => (full || '').trim().split(/\s+/)[0] || 'there';
 const hostOf = (url) => url.replace(/^https?:\/\//, '').replace(/\/+$/, '');
 
+/* Checked step by step on Troy's iPhone 15, Dec 8 2026. Two traps found:
+   the Google app looks like a browser but can't add icons, and newer Safari
+   hides Share behind the three-lines button and Add to Home Screen behind
+   View More. */
 export const IPHONE_STEPS = [
-  'On your iPhone, open Safari and go to {site}.',
-  'Tap the Share button: a square with an arrow pointing up. On newer iPhones, tap the ••• button at the bottom right first, then Share.',
-  'Scroll down and tap "Add to Home Screen".',
+  'Open the Safari app (the blue compass). Not the Google app or Gmail: they can\u2019t add icons. Tap the address bar at the bottom of the screen, type {site} and tap Go. No need to sign in yet.',
+  'Tap the three lines (\u2261) at the left end of the address bar, then tap Share. (On older iPhones, tap the Share button instead: a square with an arrow pointing up.)',
+  'If you don\u2019t see "Add to Home Screen", tap View More at the bottom right. Then tap "Add to Home Screen".',
   'If you see "Open as Web App", leave it switched on. Then tap Add.',
-  'Open GoMichi from its new icon and sign in once. Leave "Keep me signed in on this device" ticked.',
+  'Open GoMichi from its new icon on your Home Screen and sign in there. Leave "Keep me signed in on this device" ticked.',
 ];
 export const ANDROID_STEPS = [
-  'On your Android phone, open Chrome and go to {site}.',
+  'Open the Chrome app and go to {site}. Not the Google app: it can\u2019t add icons.',
   'Tap the menu button: three dots ⋮ at the top right.',
   'Tap "Add to Home screen" or "Install app".',
   'Tap Install (or Add).',
-  'Open GoMichi from its new icon and sign in once. Leave "Keep me signed in on this device" ticked.',
+  'Open GoMichi from its new icon on your Home Screen and sign in there. Leave "Keep me signed in on this device" ticked.',
 ];
 
 export function phoneStepsEmail({ name, appUrl, welcome }) {
