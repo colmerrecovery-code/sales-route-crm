@@ -358,3 +358,47 @@ details.card > summary { cursor: pointer; min-height: 28px; }
 .assess-answer { padding: 10px 0; border-top: 1px solid var(--line); }
 .summary-card { border-color: var(--cyan); background: var(--cyan-dim); }
 .clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* ---------- Add GoMichi to your phone ---------- */
+.phone-page { max-width: 640px; }
+.phone-page h1 { font-size: 28px; margin: 6px 0 6px; }
+.phone-page .lead { font-size: 17px; color: var(--muted); margin: 0 0 16px; }
+.phone-page .welcome { font-size: 17px; margin-bottom: 14px; }
+.btn.big { min-height: 56px; font-size: 18px; padding: 12px 20px; }
+.phone-tabs { margin: 4px 0 16px; }
+.on-computer { margin-bottom: 16px; }
+.on-computer h2 { margin-top: 0; }
+.on-computer .big-site { font-size: 20px; color: var(--cyan); }
+.install-now { margin-bottom: 16px; }
+.phone-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.phone-steps li { display: flex; gap: 14px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; }
+.phone-steps .num { flex: 0 0 44px; height: 44px; border-radius: 50%; background: var(--cyan); color: var(--ink-on-accent); font: 800 22px/44px var(--display); text-align: center; }
+.phone-steps .body { flex: 1; min-width: 0; }
+.phone-steps .what { font-size: 19px; line-height: 1.4; font-weight: 600; }
+.phone-steps .note { font-size: 16px; color: var(--muted); margin-top: 6px; }
+.phone-foot { margin: 20px 0 8px; }
+/* The drawings: light, like the phone's own menus. */
+.pic { margin-top: 12px; background: #f2f2f7; border-radius: 12px; padding: 12px; color: #1c1c1e; font-family: -apple-system, system-ui, sans-serif; max-width: 360px; }
+.pic-bar { background: #fff; border-radius: 10px; padding: 10px 12px; font-size: 16px; display: flex; gap: 8px; align-items: center; }
+.pic-lock { font-size: 13px; opacity: .6; }
+.pic-row { display: flex; align-items: center; gap: 12px; }
+.pic-row.center { justify-content: center; } .pic-row.right { justify-content: flex-end; }
+.pic-btn { width: 54px; height: 54px; border-radius: 50%; background: #fff; display: grid; place-items: center; box-shadow: 0 0 0 3px #22C7CB; }
+.pic-or { font-size: 14px; color: #6e6e73; }
+.pic-menu { background: #fff; border-radius: 10px; overflow: hidden; }
+.pic-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; font-size: 16px; border-top: 1px solid #e5e5ea; min-height: 48px; }
+.pic-item:first-child { border-top: 0; }
+.pic-item.dim { color: #aeaeb2; }
+.pic-item.on { font-weight: 600; box-shadow: inset 0 0 0 3px #22C7CB; border-radius: 10px; }
+.pic-item.right { justify-content: flex-end; }
+.pic-switch { width: 46px; height: 28px; border-radius: 14px; background: #34c759; position: relative; }
+.pic-switch::after { content: ''; position: absolute; right: 2px; top: 2px; width: 24px; height: 24px; border-radius: 50%; background: #fff; }
+.pic-add { color: #0A84FF; font-weight: 700; font-size: 17px; padding: 4px 10px; border-radius: 8px; box-shadow: 0 0 0 3px #22C7CB; }
+.pic-add.green { color: #fff; background: #1a73e8; }
+.pic-home { background: linear-gradient(160deg, #3a5a8c, #1b2f52); border-radius: 12px; padding: 18px; display: flex; justify-content: center; }
+.pic-app { display: flex; flex-direction: column; align-items: center; gap: 6px; color: #fff; font-size: 13px; font-weight: 600; }
+.pic-app img { border-radius: 14px; box-shadow: 0 0 0 3px #22C7CB; }
+.phone-tip { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; border-color: var(--cyan); }
+.phone-tip img { border-radius: 10px; }
+.phone-tip .grow { flex: 1; min-width: 180px; }
+.phone-tip .grow b { font-size: 16px; }

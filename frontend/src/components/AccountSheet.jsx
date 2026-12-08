@@ -16,6 +16,7 @@ export default function AccountSheet({ user, onClose, onSignOut }) {
       <p className="small muted" style={{ marginTop: 0 }}>Signed in as {user.email}</p>
       <div className="list">
         <Link className="btn block" to="/billing" onClick={onClose}>Plan &amp; billing</Link>
+        <Link className="btn block" to="/phone" onClick={onClose}>Add GoMichi to your Home Screen</Link>
         <Link className="btn block" to="/billing#data" onClick={onClose}><IconDownload />Download your data</Link>
         <button className="btn block ghost danger" onClick={onSignOut}>Sign out</button>
         <button className="btn block ghost" onClick={() => signOutEverywhere(onSignOut)}>Sign out on all devices</button>

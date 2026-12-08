@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { api, fmtDate, fmtKm, fmtDur, fmtTime, provinceParam, localDay, plusDays } from '../services/api.js';
 import { Code, Ring, TouchPill } from '../components/Badges.jsx';
 import AccountSheet from '../components/AccountSheet.jsx';
+import { isStandalone, phoneKind } from './Phone.jsx';
 import { FollowUpRow, EmailWriter, WhenChips, emailTargetFor } from '../components/FollowUps.jsx';
 import { IconCheck, IconClock, IconFlame, IconMail, IconNav, IconPhone, IconRefresh, IconRoute } from '../components/Icons.jsx';
 
@@ -18,8 +19,12 @@ const dayOnly = (iso) => (iso ? String(iso).slice(0, 10) : null);
 const addDays = (iso, n) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 const dayGap = (from, to) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86400000);
 
-export default function Dashboard({ user, onSignOut }) {
+export default function Dashboard({ user, onSignOut, onUserChange }) {
   const [account, setAccount] = useState(false);
+  /* "Put GoMichi on your phone": until it's on the Home Screen, or they say
+     Not now. Never shown inside the installed app itself. */
+  const [phoneTip, setPhoneTip] = useState(() => !!user && !user.phone_tip_dismissed && !isStandalone());
+  const notNow = () => { setPhoneTip(false); api.dismissPhoneTip().then((u) => u && onUserChange?.(u)).catch(() => {}); };
   const [stats, setStats] = useState([]);
   const [due, setDue] = useState([]);
   const [leads, setLeads] = useState([]);
@@ -185,6 +190,22 @@ export default function Dashboard({ user, onSignOut }) {
         </div>
       </div>
       {account && <AccountSheet user={user} onClose={() => setAccount(false)} onSignOut={onSignOut} />}
+
+      {phoneTip && (
+        <div className="card phone-tip" style={{ marginBottom: 14 }}>
+          <img src="/icon-192.png" alt="" width="48" height="48" />
+          <div className="grow">
+            <b>Put GoMichi on your phone</b>
+            <div className="small muted">{phoneKind() === 'computer'
+              ? 'One minute on your phone, then GoMichi is one tap away on the road.'
+              : 'One minute, no app store. GoMichi gets its own icon on your Home Screen.'}</div>
+          </div>
+          <div className="row" style={{ gap: 6 }}>
+            <Link className="btn primary" to="/phone">Show me how</Link>
+            <button className="btn ghost" onClick={notNow}>Not now</button>
+          </div>
+        </div>
+      )}
 
       {todayRoute && (
         <div className="card" style={{ marginBottom: 14 }}>

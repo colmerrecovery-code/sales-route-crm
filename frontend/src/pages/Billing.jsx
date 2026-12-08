@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { api } from '../services/api.js';
 import { Lockup } from '../components/Icons.jsx';
 import DataExport from '../components/DataExport.jsx';
@@ -15,6 +16,7 @@ export default function Billing({ user, onUserChange, onSignOut, gate }) {
   const [err, setErr] = useState(null);
   const justPaid = new URLSearchParams(window.location.search).get('done') === '1';
   const [waiting, setWaiting] = useState(justPaid);
+  const navigate = useNavigate();
 
   async function load() {
     const st = await api.billingStatus();
@@ -38,7 +40,9 @@ export default function Billing({ user, onUserChange, onSignOut, gate }) {
       const st = await load().catch(() => null);
       if (st?.has_access && st?.status) {
         clearInterval(t); setWaiting(false);
-        history.replaceState(null, '', '/billing');
+        /* Paid and switched on: straight to the welcome, whose last step is
+           putting GoMichi on their phone. */
+        navigate('/phone?welcome=1', { replace: true });
         onUserChange?.(await api.me());
       } else if (n >= 15) { clearInterval(t); setWaiting(false); }
     }, 2000);

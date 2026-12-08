@@ -101,6 +101,8 @@ export const api = {
   config: () => (cfgOnce ||= request('GET', '/auth/config')),
   setHome: (d) => request('PUT', '/auth/me/home', d),
   setCadence: (d) => request('PUT', '/auth/me/cadence', d),
+  emailPhoneSteps: () => request('POST', '/auth/me/phone-steps'),
+  dismissPhoneTip: () => request('PUT', '/auth/me/phone-tip'),
 
   companies: (filters) => request('GET', `/companies${qs(filters)}`),
   companiesPage: (filters, limit, offset) => request('GET', `/companies${qs({ ...filters, limit, offset })}`),

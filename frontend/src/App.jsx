@@ -12,6 +12,7 @@ import Trips from './pages/Trips.jsx';
 import TripBuilder from './pages/TripBuilder.jsx';
 import Billing from './pages/Billing.jsx';
 import AssessmentRoute from './pages/AssessmentRoute.jsx';
+import Phone from './pages/Phone.jsx';
 
 export default function App() {
   const [user, setUser] = useState(undefined); // undefined = loading
@@ -68,7 +69,7 @@ export default function App() {
     <Layout user={user} onSignOut={signOut} onUserChange={setUser}>
       <ErrorBoundary resetKey={location.pathname}>
       <Routes>
-        <Route path="/" element={<Dashboard user={user} onSignOut={signOut} />} />
+        <Route path="/" element={<Dashboard user={user} onSignOut={signOut} onUserChange={setUser} />} />
         <Route path="/customers" element={<Customers user={user} onUserChange={setUser} />} />
         <Route path="/contacts" element={<Contacts />} />
         <Route path="/map" element={<MapView />} />
@@ -76,6 +77,7 @@ export default function App() {
         <Route path="/trips/:id" element={<TripBuilder user={user} />} />
         <Route path="/billing" element={<Billing user={user} onUserChange={setUser} />} />
         <Route path="/assessments/:id" element={<AssessmentRoute />} />
+        <Route path="/phone" element={<Phone user={user} onUserChange={setUser} />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       </ErrorBoundary>

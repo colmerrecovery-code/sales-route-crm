@@ -15,4 +15,6 @@ r.post('/signout-all', requireAuth, c.signOutEverywhere);
 r.get('/config', requireAuth, c.config);
 r.put('/me/cadence', requireAuth, validate(c.cadenceSchema), c.setCadence);
 r.put('/me/home', requireAuth, c.setHome);
+r.post('/me/phone-steps', requireAuth, c.emailPhoneSteps);
+r.put('/me/phone-tip', requireAuth, c.dismissPhoneTip);
 export default r;

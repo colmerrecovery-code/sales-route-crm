@@ -8,6 +8,7 @@
 import { Router } from 'express';
 import { query } from '../config/db.js';
 import { stripe, stripeReady, verifyWebhook } from '../services/stripe.js';
+import { sendWelcomeOnce } from '../services/welcome.js';
 
 const PAYING = ['active', 'trialing', 'past_due'];   // past_due: Stripe is still retrying the card
 export const billingRequired = () => process.env.BILLING_REQUIRED === 'true' && stripeReady();
@@ -98,15 +99,16 @@ export async function webhook(req, res) {
   }
   const event = JSON.parse(raw);
   const o = event.data.object;
+  const base = appUrl(req);
   try {
     if (event.type === 'checkout.session.completed' && o.mode === 'subscription') {
       if (o.client_reference_id && o.customer) {
         await query('UPDATE users SET stripe_customer_id=$2 WHERE id=$1 AND stripe_customer_id IS NULL',
           [o.client_reference_id, o.customer]);
       }
-      if (o.subscription) await saveSubscription(await stripe('GET', `subscriptions/${o.subscription}`));
+      if (o.subscription) await saveSubscription(await stripe('GET', `subscriptions/${o.subscription}`), base);
     } else if (event.type.startsWith('customer.subscription.')) {
-      await saveSubscription(o);
+      await saveSubscription(o, base);
     }
   } catch (e) {
     console.error('[billing] webhook failed:', e.message);
@@ -115,7 +117,7 @@ export async function webhook(req, res) {
   res.json({ received: true });
 }
 
-async function saveSubscription(sub) {
+async function saveSubscription(sub, base) {
   // Newer Stripe API versions keep the period on the subscription item.
   const end = sub.current_period_end ?? sub.items?.data?.[0]?.current_period_end;
   // "Cancel at the end of the month" from Stripe's customer portal arrives as
@@ -127,4 +129,11 @@ async function saveSubscription(sub) {
             current_period_end=to_timestamp($4), cancel_at_period_end=$5
       WHERE stripe_customer_id=$1`,
     [sub.customer, sub.id, sub.status, end || null, ending]);
+  /* First time this account's plan is on: the "Add GoMichi to your phone"
+     welcome email. Sent once per account however many events Stripe sends.
+     A failed email never fails the webhook (Stripe would retry the payment
+     news, not the email). */
+  if (PAYING.includes(sub.status) && base) {
+    sendWelcomeOnce(sub.customer, base).catch((e) => console.error('[billing] welcome email failed:', e.message));
+  }
 }

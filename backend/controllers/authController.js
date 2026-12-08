@@ -5,6 +5,7 @@ import * as Users from '../models/users.js';
 import { signToken } from '../middleware/auth.js';
 import { geocode } from '../services/geo.js';
 import { sendMail } from '../services/mail.js';
+import { sendStepsOnRequest } from '../services/welcome.js';
 import { query } from '../config/db.js';
 
 /* Bump this whenever /legal/terms.html changes in a way people must agree to. */
@@ -165,4 +166,17 @@ export async function setHome(req, res) {
     });
   }
   res.json(await Users.setHome(req.user.id, { home_address, ...point }));
+}
+
+/* "Email me these steps" on the Add GoMichi to your phone page. */
+export async function emailPhoneSteps(req, res) {
+  const to = await sendStepsOnRequest(req.user.id, appUrl(req));
+  if (!to) return res.status(429).json({ error: 'The steps were emailed to you a few minutes ago. Check your inbox and junk folder.' });
+  res.json({ ok: true, to });
+}
+
+/* "Not now" (or done) on the Put GoMichi on your phone card on Today. */
+export async function dismissPhoneTip(req, res) {
+  await query('UPDATE users SET phone_tip_dismissed_at = now() WHERE id=$1', [req.user.id]);
+  res.json(await Users.me(req.user.id));
 }
