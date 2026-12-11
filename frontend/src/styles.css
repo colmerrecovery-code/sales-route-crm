@@ -421,7 +421,14 @@ body::before {
    iPhone 15, Dec 8 2026). So the strip runs on past the clock and fades out:
    by the time content reaches the blurred band it is already under solid navy.
    Only in the installed app (standalone); Safari and computers are untouched. */
+/* And the page itself has to START below the clock. Opened from the Home
+   Screen, iOS lays the page out from the very top of the glass, so the date and
+   "Today" opened under the clock before anyone scrolled (Troy's iPhone 15,
+   Dec 10 2026). The inset is the clock area's height, and it is 0 in Safari and
+   on computers, so nothing moves there. The extra 12px clears the fade below. */
+.main { padding-top: env(safe-area-inset-top, 0px); }
 @media all and (display-mode: standalone) {
+  .main { padding-top: calc(env(safe-area-inset-top, 0px) + 12px); }
   body::before {
     height: calc(env(safe-area-inset-top, 0px) + 28px);
     background: linear-gradient(to bottom, var(--bg) 0, var(--bg) calc(100% - 14px), rgba(10, 21, 38, 0) 100%);
