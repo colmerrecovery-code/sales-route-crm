@@ -416,3 +416,14 @@ body::before {
   content: ''; position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
   height: env(safe-area-inset-top, 0px); background: var(--bg); pointer-events: none;
 }
+/* Newer iPhones also blur a band just below the clock. With only the strip
+   above, text scrolling through that band still showed as a smudge (Troy's
+   iPhone 15, Dec 8 2026). So the strip runs on past the clock and fades out:
+   by the time content reaches the blurred band it is already under solid navy.
+   Only in the installed app (standalone); Safari and computers are untouched. */
+@media all and (display-mode: standalone) {
+  body::before {
+    height: calc(env(safe-area-inset-top, 0px) + 28px);
+    background: linear-gradient(to bottom, var(--bg) 0, var(--bg) calc(100% - 14px), rgba(10, 21, 38, 0) 100%);
+  }
+}

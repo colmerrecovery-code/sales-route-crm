@@ -452,8 +452,9 @@ export default function TripBuilder({ user }) {
         <div className="card">
           {days.length === 0 && <div className="muted">No stops yet. Tap <b>Add stops</b>, then <b>Build route</b>.</div>}
           {days.map(([day, stops]) => {
-            const dist = stops.reduce((a, s) => a + (s.leg_distance_m || 0), 0);
-            const dur = stops.reduce((a, s) => a + (s.leg_duration_s || 0), 0);
+            // Every drive of the day, the one home (or to tonight's hotel) included.
+            const dist = stops.reduce((a, s) => a + (s.leg_distance_m || 0) + (s.return_distance_m || 0), 0);
+            const dur = stops.reduce((a, s) => a + (s.leg_duration_s || 0) + (s.return_duration_s || 0), 0);
             const unsched = stops.filter((s) => s.kind === 'customer' && !s.planned_arrival).length;
             return (
               <div key={day}>
@@ -517,6 +518,7 @@ export default function TripBuilder({ user }) {
                         )}
                       </div>
                       {s.leg_distance_m != null && <div className="leg">↳ {fmtKm(s.leg_distance_m)} · {fmtDur(s.leg_duration_s)} from previous</div>}
+                      {s.return_distance_m != null && <div className="leg">↳ then {fmtKm(s.return_distance_m)} · {fmtDur(s.return_duration_s)} to finish the day</div>}
                     </div>
                     <div className="t">{fmtTime(s.planned_arrival) || <span className="small muted" title="Not scheduled — recalculate the day, or move it">no time</span>}</div>
                     <div className="actions">

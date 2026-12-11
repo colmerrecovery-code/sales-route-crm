@@ -154,6 +154,7 @@ export async function addStops(ownerId, tripId, companyIds, durationMin, targetD
 export async function removeStop(ownerId, tripId, stopId) {
   const { rowCount } = await query(
     `DELETE FROM trip_stops WHERE id=$3 AND trip_id=$2 AND EXISTS (SELECT 1 FROM road_trips WHERE id=$2 AND owner_id=$1)`, [ownerId, tripId, stopId]);
+  if (rowCount > 0) await query(TOTALS_SQL, [tripId]);
   return rowCount > 0;
 }
 
@@ -178,7 +179,34 @@ export async function setVisitLength(ownerId, tripId, minutes) {
   return { trip: await get(ownerId, tripId), changed: rowCount };
 }
 
+/* Ticking a stop "Visited" logs a visit on that customer (so their next-touch
+   date moves, the same as logging it on Today), and "Undo" removes that same
+   visit again. The stop remembers which visit it logged, so ticking and
+   unticking can never pile up duplicates. */
+async function syncVisit(ownerId, tripId, stopId, visited) {
+  const { rows: [st] } = await query(
+    `SELECT s.id, s.kind, s.company_id, s.visited, s.interaction_id, t.name AS trip_name
+       FROM trip_stops s JOIN road_trips t ON t.id = s.trip_id
+      WHERE s.id=$1 AND s.trip_id=$2 AND t.owner_id=$3`, [stopId, tripId, ownerId]);
+  if (!st || st.kind !== 'customer' || !st.company_id) return;
+  if (visited && !st.interaction_id) {
+    const { rows: [i] } = await query(
+      `INSERT INTO interactions (company_id, user_id, kind, summary)
+       SELECT $1, $2, 'visit', $3 WHERE EXISTS (SELECT 1 FROM companies WHERE id=$1 AND owner_id=$2)
+       RETURNING id`, [st.company_id, ownerId, `Visited on the road trip "${st.trip_name}"`]);
+    if (i) await query('UPDATE trip_stops SET interaction_id=$2 WHERE id=$1', [st.id, i.id]);
+  } else if (!visited && st.interaction_id) {
+    await query('DELETE FROM interactions WHERE id=$1 AND user_id=$2', [st.interaction_id, ownerId]);
+    await query('UPDATE trip_stops SET interaction_id=NULL WHERE id=$1', [st.id]);
+    // Last contact goes back to whatever the customer's latest remaining touch is.
+    await query(
+      `UPDATE customers SET last_contact_at = (SELECT max(occurred_at) FROM interactions WHERE company_id=$1)
+        WHERE company_id=$1`, [st.company_id]);
+  }
+}
+
 export async function updateStop(ownerId, tripId, stopId, d) {
+  if ('visited' in d) await syncVisit(ownerId, tripId, stopId, !!d.visited);
   const fields = ['duration_min', 'visited', 'notes'];
   const sets = []; const params = [ownerId, tripId, stopId];
   for (const f of fields) if (f in d) { params.push(d[f]); sets.push(`${f}=$${params.length}`); }
@@ -191,13 +219,24 @@ export async function updateStop(ownerId, tripId, stopId, d) {
       [tripId, d.day_number]);
     params.push(d.day_number, Number(tail.n) + 1);
     sets.push(`day_number=$${params.length - 1}`, `sequence=$${params.length}`,
-              'planned_arrival=NULL', 'planned_depart=NULL', 'leg_distance_m=NULL', 'leg_duration_s=NULL');
+              'planned_arrival=NULL', 'planned_depart=NULL', 'leg_distance_m=NULL', 'leg_duration_s=NULL',
+              'return_distance_m=NULL', 'return_duration_s=NULL');
   }
   if (!sets.length) return null;
   const { rows } = await query(
     `UPDATE trip_stops SET ${sets.join(',')} WHERE id=$3 AND trip_id=$2 AND EXISTS (SELECT 1 FROM road_trips WHERE id=$2 AND owner_id=$1) RETURNING *`, params);
+  if (rows[0] && d.day_number) await query(TOTALS_SQL, [tripId]);   // its legs left the total with it
   return rows[0] || null;
 }
+
+/* The trip's total: every leg plus every day's drive home. Build route and
+   Recalculate both use this, so the number means the same thing after
+   either one. */
+const TOTALS_SQL = `
+  UPDATE road_trips SET
+    total_distance_m = (SELECT coalesce(sum(coalesce(leg_distance_m,0) + coalesce(return_distance_m,0)),0)::int FROM trip_stops WHERE trip_id=$1),
+    total_duration_s = (SELECT coalesce(sum(coalesce(leg_duration_s,0) + coalesce(return_duration_s,0)),0)::int FROM trip_stops WHERE trip_id=$1)
+  WHERE id=$1`;
 
 /** Replace all stops with a freshly scheduled list (inside a transaction). */
 export async function replaceStops(ownerId, tripId, scheduled, totals) {
@@ -206,13 +245,15 @@ export async function replaceStops(ownerId, tripId, scheduled, totals) {
     for (const s of scheduled) {
       await c.query(
         `INSERT INTO trip_stops (trip_id, day_number, sequence, kind, company_id, break_id, planned_arrival, planned_depart,
-                                 duration_min, leg_distance_m, leg_duration_s)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+                                 duration_min, leg_distance_m, leg_duration_s, return_distance_m, return_duration_s)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
         [tripId, s.day_number, s.sequence, s.kind, s.company_id || null, s.break_id || null, s.planned_arrival || null,
-          s.planned_depart || null, s.duration_min, s.leg_distance_m ?? null, s.leg_duration_s ?? null]);
+          s.planned_depart || null, s.duration_min, s.leg_distance_m ?? null, s.leg_duration_s ?? null,
+          s.return_distance_m ?? null, s.return_duration_s ?? null]);
     }
-    await c.query('UPDATE road_trips SET total_distance_m=$2, total_duration_s=$3, status=CASE WHEN status=\'draft\' THEN \'planned\' ELSE status END WHERE id=$1',
-      [tripId, totals.distance_m, totals.duration_s]);
+    // `totals` from the router is no longer used: the total is always legs + drives home.
+    await c.query(TOTALS_SQL, [tripId]);
+    await c.query('UPDATE road_trips SET status=CASE WHEN status=\'draft\' THEN \'planned\' ELSE status END WHERE id=$1', [tripId]);
   }).then(() => get(ownerId, tripId));
 }
 
@@ -231,17 +272,15 @@ export async function replaceDayStops(ownerId, tripId, day, rows) {
     for (const s of rows) {
       await c.query(
         `INSERT INTO trip_stops (trip_id, day_number, sequence, kind, company_id, break_id, planned_arrival, planned_depart,
-                                 duration_min, leg_distance_m, leg_duration_s, visited, notes)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
+                                 duration_min, leg_distance_m, leg_duration_s, visited, notes,
+                                 return_distance_m, return_duration_s, interaction_id)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
         [tripId, day, s.sequence, s.kind, s.company_id || null, s.break_id || null,
          s.planned_arrival || null, s.planned_depart || null, s.duration_min,
-         s.leg_distance_m ?? null, s.leg_duration_s ?? null, !!s.visited, s.notes ?? null]);
+         s.leg_distance_m ?? null, s.leg_duration_s ?? null, !!s.visited, s.notes ?? null,
+         s.return_distance_m ?? null, s.return_duration_s ?? null, s.interaction_id ?? null]);
     }
-    await c.query(`
-      UPDATE road_trips SET
-        total_distance_m = (SELECT coalesce(sum(leg_distance_m),0)::int FROM trip_stops WHERE trip_id=$1),
-        total_duration_s = (SELECT coalesce(sum(leg_duration_s),0)::int FROM trip_stops WHERE trip_id=$1)
-      WHERE id=$1`, [tripId]);
+    await c.query(TOTALS_SQL, [tripId]);
     return true;
   }).then((ok) => ok ? get(ownerId, tripId) : null);
 }

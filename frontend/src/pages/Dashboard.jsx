@@ -158,7 +158,8 @@ export default function Dashboard({ user, onSignOut, onUserChange }) {
      it. Same call the trip page makes. */
   const markVisited = async (stop) => {
     setBusyStop(stop.id);
-    try { await api.updateStop(todayRoute.trip.id, stop.id, { visited: true }); await loadTrips(); }
+    // Visited now logs a visit on the customer too, so the tiles move with it.
+    try { await api.updateStop(todayRoute.trip.id, stop.id, { visited: true }); await loadTrips(); refreshTouchNumbers(); }
     finally { setBusyStop(null); }
   };
   const by = Object.fromEntries(stats.map((s) => [s.tier, s]));
@@ -172,8 +173,8 @@ export default function Dashboard({ user, onSignOut, onUserChange }) {
   const dayStops = todayRoute?.stops.filter((s) => s.kind === 'customer') || [];
   const nextStop = dayStops.find((s) => !s.visited) || null;
   const doneToday = dayStops.filter((s) => s.visited).length;
-  const kmToday = (todayRoute?.stops || []).reduce((a, s) => a + (s.leg_distance_m || 0), 0);
-  const secToday = (todayRoute?.stops || []).reduce((a, s) => a + (s.leg_duration_s || 0), 0);
+  const kmToday = (todayRoute?.stops || []).reduce((a, s) => a + (s.leg_distance_m || 0) + (s.return_distance_m || 0), 0);
+  const secToday = (todayRoute?.stops || []).reduce((a, s) => a + (s.leg_duration_s || 0) + (s.return_duration_s || 0), 0);
   const laterTrips = trips.filter((t) => t.id !== todayRoute?.trip.id).slice(0, 3);
 
   return (

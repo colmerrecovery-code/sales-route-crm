@@ -106,6 +106,26 @@ function dayBases(trip, home) {
 
 const samePlace = (a, b) => a && b && Math.abs(a.lat - b.lat) < 1e-6 && Math.abs(a.lng - b.lng) < 1e-6;
 
+/* The drive home (or to tonight's hotel) at the end of a day, put on the last
+   stop that actually got a time. When every stop the router ordered made it
+   into the day, the router already measured that drive: it is the leg after
+   the last stop. When some didn't fit, the day now ends somewhere else, so
+   that one drive is measured on its own. No finish (an open-ended day) means
+   no drive home. */
+async function addDriveHome(fitted, orderedCount, solved, finish) {
+  const custs = fitted.filter(s => s.kind === 'customer');
+  const last = custs[custs.length - 1];
+  if (!last || !finish) return;
+  let leg = custs.length === orderedCount ? solved.legs[orderedCount] : null;
+  if (!leg && last.lat != null) {
+    try {
+      const r = await optimizeOrder([{ lat: last.lat, lng: last.lng }, finish], { roundTrip: false, destination: 'last' });
+      leg = r.legs[0];
+    } catch (e) { console.error('drive-home leg failed -', e.message); }
+  }
+  if (leg) { last.return_distance_m = leg.distance_m; last.return_duration_s = leg.duration_s; }
+}
+
 export async function optimize(req, res) {
   const trip = await Trips.get(req.user.id, req.params.id);
   if (!trip) return notFound(res);
@@ -117,6 +137,7 @@ export async function optimize(req, res) {
   }
 
   const home = await resolveStart(trip, req.user.id, customers[0]);
+  const pinOf = (cid) => { const c = customers.find(x => x.company_id === cid); return c ? { lat: c.lat, lng: c.lng } : {}; };
   const roundTrip = req.body?.round_trip ?? true;
   /* Home every night by default: a day should end where it started. One
      continuous loop is still available for a genuine overnight trip. */
@@ -138,6 +159,10 @@ export async function optimize(req, res) {
     }));
     const laid = scheduleStops(ordered, trip, trip.breaks);
     for (const st of laid) (st.unscheduled ? leftovers : scheduled).push(st);
+    // One loop: only the very end of the trip drives home.
+    const withPins = scheduled.map(st => ({ ...st, ...pinOf(st.company_id) }));
+    await addDriveHome(withPins, ordered.length, solved, roundTrip ? home : null);
+    scheduled.splice(0, scheduled.length, ...withPins);
     totalDist = solved.distance_m; totalDur = solved.duration_s;
     coordinates.push(...(solved.geometry?.coordinates || []));
   } else {
@@ -170,10 +195,13 @@ export async function optimize(req, res) {
       }));
       // Schedule the day on its own, so nothing can spill into tomorrow.
       const oneDay = { ...trip, start_date: dateOf(dayNo), end_date: dateOf(dayNo) };
+      const fittedToday = [];
       for (const st of scheduleStops(ordered, oneDay, trip.breaks)) {
         if (st.unscheduled) leftovers.push(st);
-        else scheduled.push({ ...st, day_number: dayNo });
+        else fittedToday.push({ ...st, day_number: dayNo, ...pinOf(st.company_id) });
       }
+      await addDriveHome(fittedToday, ordered.length, solved, to);
+      scheduled.push(...fittedToday);
       totalDist += solved.distance_m; totalDur += solved.duration_s;
       coordinates.push(...(solved.geometry?.coordinates || []));
     }
@@ -318,16 +346,22 @@ export async function replan(req, res) {
   const oneDay = { ...trip, start_date: dayDate, end_date: dayDate, work_start: hhmm(Math.min(fromMinutes, toMin(trip.work_end))) };
   const laid = scheduleStops(ordered, oneDay, stillToCome);
 
-  const fitted = laid.filter(s => !s.unscheduled);
+  const pin = (cid) => { const c = left.find(x => x.company_id === cid); return c ? { lat: c.lat, lng: c.lng } : {}; };
+  const fitted = laid.filter(s => !s.unscheduled).map(s => ({ ...s, ...pin(s.company_id) }));
   const dropped = laid.filter(s => s.unscheduled);
+  // Every timed stop starts clean; the last one then gets tonight's drive home.
+  for (const s of fitted) { s.return_distance_m = null; s.return_duration_s = null; }
+  await addDriveHome(fitted, ordered.length, solved, finish);
 
   // Rebuild the day: what you already did, then the new plan, then whatever no
   // longer fits — kept, but with no time against it.
   let seq = 1;
   const rows = [
-    ...done.map(s => ({ ...s, sequence: seq++, visited: true })),
+    // Visits already made keep their own legs, but not an old drive home: the day
+    // carries on after them now.
+    ...done.map(s => ({ ...s, sequence: seq++, visited: true, return_distance_m: null, return_duration_s: null })),
     ...fitted.map(s => ({ ...s, sequence: seq++, visited: false })),
-    ...dropped.map(s => ({ ...s, sequence: seq++, visited: false, planned_arrival: null, planned_depart: null, leg_distance_m: null, leg_duration_s: null })),
+    ...dropped.map(s => ({ ...s, sequence: seq++, visited: false, planned_arrival: null, planned_depart: null, leg_distance_m: null, leg_duration_s: null, return_distance_m: null, return_duration_s: null })),
   ];
 
   const saved = await Trips.replaceDayStops(req.user.id, req.params.id, day, rows);
