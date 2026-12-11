@@ -13,6 +13,10 @@ import { sendWelcomeOnce } from '../services/welcome.js';
 const PAYING = ['active', 'trialing', 'past_due'];   // past_due: Stripe is still retrying the card
 export const billingRequired = () => process.env.BILLING_REQUIRED === 'true' && stripeReady();
 const appUrl = (req) => process.env.APP_URL || `${req.protocol}://${req.get('host')}`;
+// Stripe's "back to GoMichi" links return the rep to the address they are on
+// (gomichi.app or gomichi.onrender.com). Sign-in is kept per address, so
+// sending them to the other one would land them signed out.
+const hereUrl = (req) => `${req.protocol}://${req.get('host')}`;
 const autoTax = () => process.env.STRIPE_AUTOMATIC_TAX !== 'false';
 
 export function hasAccess(u) {
@@ -72,10 +76,10 @@ r.post('/checkout', async (req, res) => {
       tax_id_collection: { enabled: true },                 // a business can add its own GST/HST number to its receipts
     } : {}),
     custom_text: {
-      submit: { message: 'GoMichi renews automatically every month until you cancel. Cancel any time; you keep access to the end of the month you paid for. Paid months are not refunded. See gomichi.onrender.com/legal/terms.' },
+      submit: { message: 'GoMichi renews automatically every month until you cancel. Cancel any time; you keep access to the end of the month you paid for. Paid months are not refunded. See gomichi.app/legal/terms.' },
     },
-    success_url: `${appUrl(req)}/billing?done=1`,
-    cancel_url: `${appUrl(req)}/billing`,
+    success_url: `${hereUrl(req)}/billing?done=1`,
+    cancel_url: `${hereUrl(req)}/billing`,
   });
   res.json({ url: s.url });
 });
@@ -84,7 +88,7 @@ r.post('/checkout', async (req, res) => {
 r.post('/portal', async (req, res) => {
   if (!stripeReady()) return res.status(503).json({ error: 'Subscriptions are not open yet.' });
   const customer = await customerFor(req.user.id);
-  const s = await stripe('POST', 'billing_portal/sessions', { customer, return_url: `${appUrl(req)}/billing` });
+  const s = await stripe('POST', 'billing_portal/sessions', { customer, return_url: `${hereUrl(req)}/billing` });
   res.json({ url: s.url });
 });
 
