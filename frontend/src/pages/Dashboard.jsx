@@ -223,7 +223,9 @@ export default function Dashboard({ user, onSignOut, onUserChange }) {
           {nextStop ? (
             <div className="li-row" style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', borderLeft: '3px solid var(--cyan)', paddingLeft: 10 }}>
               <span className="pill cyan">{fmtTime(nextStop.planned_arrival) || 'no time'}</span>
-              <div style={{ minWidth: 0, flex: 1 }}>
+              {/* At least ~170px for the name: on a phone the buttons drop to the
+                  next line instead of crushing the name to one word per line. */}
+              <div style={{ minWidth: 0, flex: '1 1 170px' }}>
                 <div className="name">Next &middot; {nextStop.company_name}</div>
                 <div className="small muted">{[nextStop.address, nextStop.city].filter(Boolean).join(', ')}</div>
               </div>
@@ -248,9 +250,9 @@ export default function Dashboard({ user, onSignOut, onUserChange }) {
               <div className="small muted">{s.break_label || s.break_kind?.replace('_', ' ')} &middot; {s.duration_min} min</div>
             </div>
           ) : (
-            <div key={s.id} className="li-row" style={{ display: 'flex', gap: 12, alignItems: 'center', opacity: s.visited ? 0.55 : 1 }}>
-              <span className="small muted num" style={{ width: 62 }}>{s.visited ? '\u2713 ' : ''}{fmtTime(s.planned_arrival) || '\u2014'}</span>
-              <Code>{s.company_code}</Code>
+            <div key={s.id} className="li-row" style={{ display: 'flex', gap: 10, alignItems: 'center', opacity: s.visited ? 0.55 : 1 }}>
+              <span className="small muted num" style={{ width: 62, flex: '0 0 62px' }}>{s.visited ? '\u2713 ' : ''}{fmtTime(s.planned_arrival) || '\u2014'}</span>
+              <span className="hide-mobile"><Code>{s.company_code}</Code></span>
               <div style={{ minWidth: 0, flex: 1 }}>
                 <div className="name" style={{ textDecoration: s.visited ? 'line-through' : 'none' }}>{s.company_name}</div>
                 <div className="small muted">{s.city}</div>

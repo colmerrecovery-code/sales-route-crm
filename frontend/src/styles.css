@@ -434,3 +434,9 @@ body::before {
     background: linear-gradient(to bottom, var(--bg) 0, var(--bg) calc(100% - 14px), rgba(10, 21, 38, 0) 100%);
   }
 }
+
+/* Phone widths: a day's header on the trip page (Day 1 · date, its totals and
+   three buttons) used to sit on one line and push the whole trip card wider
+   than the screen, cutting off buttons on the right. It now wraps. */
+.day { flex-wrap: wrap; row-gap: 6px; }
+.day h2 { white-space: nowrap; }
