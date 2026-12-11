@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { api, auth } from '../services/api.js';
 import { IconHome, IconPeople, IconContacts, IconMap, IconRoute, Lockup } from './Icons.jsx';
+import { ThemeSelect } from './ThemePicker.jsx';
 
 const links = [
   ['/', 'Today', IconHome], ['/customers', 'Customers', IconPeople], ['/contacts', 'Contacts', IconContacts],
@@ -110,7 +111,8 @@ export default function Layout({ user, onSignOut, onUserChange, children }) {
                 <br /><NavLink to="/billing" style={{ color: 'var(--cyan)', fontSize: 12, fontWeight: 600, textDecoration: 'none' }}>Plan &amp; billing</NavLink>
                 <br /><Link to="/phone" className="plain" style={{ color: 'var(--cyan)', fontSize: 12, fontWeight: 600, textDecoration: 'none' }}>Add GoMichi to your phone</Link></>
             )}
-            <br /><button onClick={onSignOut}>Sign out</button>
+            <ThemeSelect />
+            <button onClick={onSignOut}>Sign out</button>
             <br /><button onClick={() => signOutEverywhere(onSignOut)} title="For a lost or sold phone or computer">Sign out on all devices</button>
           </div>
         </div>

@@ -19,4 +19,8 @@ export const IconUpload = (p) => <I {...p}><path d="M12 16V5M7 10l5-5 5 5M5 20h1
 export const IconLink = (p) => <I {...p}><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></I>;
 export const IconSearch = (p) => <I {...p}><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></I>;
 export const Logo = ({ size = 40 }) => <img src="/brand/gomichi-icon.svg" alt="GoMichi" width={size} height={size} style={{ display: 'block' }} />;
-export const Lockup = ({ className = 'brand-lockup' }) => <img src="/brand/gomichi-logo-reverse.svg" alt="GoMichi — Plan. Visit. Grow." className={className} />;
+// White-lettered logo on dark screens, navy-lettered logo on light ones.
+export const Lockup = ({ className = 'brand-lockup' }) => (<>
+  <img src="/brand/gomichi-logo-reverse.svg" alt="GoMichi — Plan. Visit. Grow." className={`${className} logo-on-dark`} />
+  <img src="/brand/gomichi-logo.svg" alt="" aria-hidden="true" className={`${className} logo-on-light`} />
+</>);

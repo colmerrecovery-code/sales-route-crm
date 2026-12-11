@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { signOutEverywhere } from './Layout.jsx';
 import { Drawer } from './Badges.jsx';
 import { IconDownload } from './Icons.jsx';
+import ThemePicker from './ThemePicker.jsx';
 
 /**
  * The account menu on a phone.
@@ -14,6 +15,9 @@ export default function AccountSheet({ user, onClose, onSignOut }) {
   return (
     <Drawer title={user.full_name || 'Your account'} sub="Your account" onClose={onClose}>
       <p className="small muted" style={{ marginTop: 0 }}>Signed in as {user.email}</p>
+      <h3 style={{ margin: '4px 0 8px' }}>Screen colours</h3>
+      <ThemePicker />
+      <div style={{ height: 16 }} />
       <div className="list">
         <Link className="btn block" to="/billing" onClick={onClose}>Plan &amp; billing</Link>
         <Link className="btn block" to="/phone" onClick={onClose}>Add GoMichi to your Home Screen</Link>
