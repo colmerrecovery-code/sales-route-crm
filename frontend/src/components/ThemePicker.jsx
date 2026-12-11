@@ -5,12 +5,12 @@ import { useState } from 'react';
  * phone or computer (public/theme.js applies it before the page draws).
  */
 export const THEMES = [
+  ['auto', 'Match my phone (recommended)', 'Light by day, dark at night, switching when your phone does.'],
   ['light', 'Light', 'Dark text on white. Easiest to read in daylight.'],
   ['dark', 'Dark', 'Light text on navy. Gentler at night.'],
-  ['auto', 'Match my phone', 'Light by day, dark at night, if your phone’s Appearance is set to Automatic.'],
 ];
 
-const current = () => (window.gmTheme ? window.gmTheme.get() : 'dark');
+const current = () => (window.gmTheme ? window.gmTheme.get() : 'auto');
 
 export function useTheme() {
   const [theme, setTheme] = useState(current);
