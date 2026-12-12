@@ -58,6 +58,12 @@ services:
       # repo deliberately — this file is public, the token is not.
       - key: MAPBOX_TOKEN
         sync: false
+      # Driving Mode's voice (Microsoft Azure Speech, free F0 tier). Key and
+      # region pasted in the dashboard; see backend/routes/voice.js.
+      - key: AZURE_SPEECH_KEY
+        sync: false
+      - key: AZURE_SPEECH_REGION
+        sync: false
       - key: MAPBOX_PUBLIC_TOKEN
         sync: false
       - key: MAPBOX_GEOCODING

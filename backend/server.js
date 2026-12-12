@@ -14,6 +14,7 @@ import assessmentRoutes from './routes/assessments.js';
 import assessRoutes from './routes/assess.js';
 import exportRoutes from './routes/export.js';
 import surveyRoutes from './routes/survey.js';
+import voiceRoutes from './routes/voice.js';
 import billingRoutes, { webhook as stripeWebhook, requireActive } from './routes/billing.js';
 import { fileURLToPath } from 'node:url';
 import { requireAuth } from './middleware/auth.js';
@@ -67,6 +68,8 @@ app.use('/api/trips', requireAuth, requireActive, tripRoutes);
 app.use('/api/contacts', requireAuth, requireActive, contactRoutes);
 app.use('/api/follow-ups', requireAuth, requireActive, followUpRoutes);
 app.use('/api/assessments', requireAuth, requireActive, assessmentRoutes);
+// Driving Mode's voice (Azure). Raw audio in, so it reads its own body.
+app.use('/api/voice', requireAuth, requireActive, voiceRoutes);
 // The customer's answer page: no account, the secret link is the key.
 app.use('/api/assess', assessRoutes);
 // Sign-in only, no subscription check: the Terms promise people can always

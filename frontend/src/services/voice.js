@@ -1,11 +1,14 @@
+import * as cloud from './cloudVoice.js';
 /* Listening and talking, using the phone's own speech engines (no cost, no
    extra service). Listening uses the browser's speech recognition, which on an
    iPhone needs "Siri & Dictation" switched on. Talking uses the built-in voices. */
 
 const Recognition = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
 
-export const canListen = () => !!Recognition;
-export const canSpeak = () => typeof window !== 'undefined' && 'speechSynthesis' in window;
+const deviceCanListen = () => !!Recognition;
+const deviceCanSpeak = () => typeof window !== 'undefined' && 'speechSynthesis' in window;
+export const canListen = () => cloud.ready() || deviceCanListen();
+export const canSpeak = () => cloud.ready() || deviceCanSpeak();
 
 let current = null;   // the recognition session in progress, so a second tap stops it
 let micFree = Promise.resolve(); // settles once the iPhone has really let go of the microphone
@@ -30,7 +33,7 @@ function release(r) {
 
 /* Listen once. Resolves with what was said (lower-case, trimmed), or '' if
    nothing was heard. Rejects with a plain-English message on a real problem. */
-export function listen({ onInterim } = {}) {
+function deviceListen({ onInterim } = {}) {
   if (!Recognition) return Promise.reject(new Error('Voice isn’t available here. On an iPhone, turn on Settings → Siri → Siri & Dictation, then open GoMichi in Safari or from your Home Screen.'));
   speechSynthesis?.cancel?.(); // never talk over the driver
   primeSpeech(); // must happen inside the Talk tap, see below
@@ -81,7 +84,7 @@ export function listen({ onInterim } = {}) {
   return micBusy ? micFree.then(begin) : begin();
 }
 
-export function stopListening() {
+function deviceStopListening() {
   if (current) { const r = current; current = null; micFree = release(r); }
 }
 
@@ -115,7 +118,7 @@ function pickVoice() {
    speech for the rest of the session. */
 let primed = false;
 export function primeSpeech() {
-  if (primed || !canSpeak()) return;
+  if (primed || !deviceCanSpeak()) return;
   try {
     const u = new SpeechSynthesisUtterance(' ');
     u.volume = 0;
@@ -127,8 +130,8 @@ export function primeSpeech() {
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /* Say something. Resolves when finished (or straight away if speech is off). */
-export async function speak(text) {
-  if (!canSpeak() || !text) return;
+async function deviceSpeak(text) {
+  if (!deviceCanSpeak() || !text) return;
   /* Straight after listening the iPhone is still switching the microphone off;
      speech started in that moment can come out silent. */
   await micFree;   // the phone mutes speech while the microphone is open
@@ -147,4 +150,35 @@ export async function speak(text) {
   });
 }
 
-export const stopSpeaking = () => { if (canSpeak()) speechSynthesis.cancel(); };
+const deviceStopSpeaking = () => { if (deviceCanSpeak()) speechSynthesis.cancel(); };
+
+/* ---------- What Driving Mode calls ----------
+   Azure's voice when the server has it set up (see cloudVoice.js), the phone's
+   own speech otherwise, and the phone's again for a minute after the signal
+   drops. */
+
+/** Call when Driving Mode opens, so the first tap knows which voice to use. */
+export const prepareVoice = () => cloud.prepare();
+
+export function listen(opts = {}) {
+  if (cloud.ready()) {
+    if (deviceCanSpeak()) speechSynthesis.cancel();
+    cloud.unlock();          // inside the tap: the only moment an iPhone allows sound
+    return cloud.listen({ onState: (s) => s === 'thinking' && opts.onInterim?.('…') }).then((t) => {
+      if (t) opts.onInterim?.(t);
+      return t;
+    });
+  }
+  return deviceListen(opts);
+}
+
+export async function speak(text) {
+  if (!text) return;
+  if (cloud.ready()) {
+    try { return await cloud.speak(text); } catch { /* fall back to the phone's voice */ }
+  }
+  return deviceSpeak(text);
+}
+
+export function stopListening() { cloud.stopListening(); deviceStopListening(); }
+export function stopSpeaking() { cloud.stopSpeaking(); deviceStopSpeaking(); }

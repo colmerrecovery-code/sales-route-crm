@@ -15,6 +15,7 @@ const BASE = import.meta.env.VITE_API_URL || (() => {
   if (port === DEV_PORT) return `${protocol}//${hostname}:${API_PORT}/api`;
   return '/api';   // served by the same server that serves this page
 })();
+export const API_BASE = BASE;
 export const TOKEN_KEY = 'srcrm_token';
 
 /* Where the sign-in is kept.

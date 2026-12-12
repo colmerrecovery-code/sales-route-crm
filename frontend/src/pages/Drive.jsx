@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { api, fmtTime, localDay } from '../services/api.js';
 import { findToday } from '../services/today.js';
 import { phoneKind } from './Phone.jsx';
-import { canListen, canSpeak, listen, speak, stopListening, stopSpeaking } from '../services/voice.js';
+import { canListen, canSpeak, listen, speak, stopListening, stopSpeaking, prepareVoice } from '../services/voice.js';
 import { understand, sayDate } from '../services/driveIntents.js';
 import { autoDriveOn, setAutoDrive, snoozeAutoDrive, locationOk } from '../services/autoDrive.js';
 
@@ -133,6 +133,8 @@ export default function Drive({ user, onUserChange }) {
      into nothing and heard "I didn't hear anything" (Troy, Dec 12 2026). If
      that first try comes back empty, listen once more by itself. */
   const firstTry = useRef(true);
+  // Find out once whether the natural (Azure) voice is set up on the server.
+  useEffect(() => { prepareVoice(); }, []);
   const talk = async () => {
     if (listening) { stopListening(); return; }
     setHeard(''); setListening(true);
