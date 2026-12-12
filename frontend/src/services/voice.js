@@ -7,16 +7,37 @@ const Recognition = typeof window !== 'undefined' && (window.SpeechRecognition |
 export const canListen = () => !!Recognition;
 export const canSpeak = () => typeof window !== 'undefined' && 'speechSynthesis' in window;
 
-let current = null; // the recognition session in progress, so a second tap stops it
+let current = null;   // the recognition session in progress, so a second tap stops it
+let micFree = Promise.resolve(); // settles once the iPhone has really let go of the microphone
+let micBusy = false;             // true until it has
+
+/* The iPhone kept the microphone open after GoMichi had finished listening (the
+   orange dot stayed on). While it is open the phone mutes spoken answers and
+   refuses to start listening again, so the first try worked, the answer was
+   silent, and the second try heard nothing (Troy's iPhone 15, Dec 12 2026).
+   So every session is ended with abort(), which releases the microphone, and
+   nothing speaks or listens again until the phone reports it has ended. */
+function release(r) {
+  micBusy = true;
+  return new Promise((done) => {
+    let settled = false;
+    const finish = () => { if (!settled) { settled = true; micBusy = false; done(); } };
+    r.addEventListener?.('end', finish);
+    try { r.abort(); } catch { finish(); }
+    setTimeout(finish, 800); // never wait forever
+  });
+}
 
 /* Listen once. Resolves with what was said (lower-case, trimmed), or '' if
    nothing was heard. Rejects with a plain-English message on a real problem. */
 export function listen({ onInterim } = {}) {
   if (!Recognition) return Promise.reject(new Error('Voice isn’t available here. On an iPhone, turn on Settings → Siri → Siri & Dictation, then open GoMichi in Safari or from your Home Screen.'));
-  stopListening();
   speechSynthesis?.cancel?.(); // never talk over the driver
   primeSpeech(); // must happen inside the Talk tap, see below
-  return new Promise((resolve, reject) => {
+  if (current) { const old = current; current = null; micFree = release(old); }
+  /* Start straight away when the microphone is free: the iPhone only shows
+     its permission question if listening starts inside the tap itself. */
+  const begin = () => new Promise((resolve, reject) => {
     const r = new Recognition();
     current = r;
     r.lang = navigator.language || 'en-CA';
@@ -28,29 +49,28 @@ export function listen({ onInterim } = {}) {
     let quiet = null;
     const finish = (fn, v) => {
       if (done) return;
-      done = true; clearTimeout(quiet); current = null;
-      fn(v);
+      done = true; clearTimeout(quiet);
+      if (current === r) current = null;
+      micFree = release(r);              // let go of the microphone properly
+      micFree.then(() => fn(v));         // and only then answer
     };
     r.onresult = (e) => {
       /* One utterance. iPhones repeat earlier words as extra results, so joining
          every result gave "read my follow-ups read my follow-ups" and no command
-         matched (Troy's iPhone 15, Dec 12 2026). The latest result is the whole
-         phrase so far. */
+         matched. The latest result is the whole phrase so far. */
       const last = e.results[e.results.length - 1];
       heard = (last && last[0] && last[0].transcript) || heard;
       onInterim?.(heard);
-      /* iPhones also keep listening long after you stop talking. Treat 1.2
-         seconds without new words as the end of the sentence. */
+      // iPhones keep listening long after you stop talking: 1.2 s of quiet ends it.
       clearTimeout(quiet);
-      quiet = setTimeout(() => { try { r.stop(); } catch { /* ended */ } }, 1200);
+      quiet = setTimeout(() => finish(resolve, heard.trim().toLowerCase()), 1200);
     };
     r.onerror = (e) => {
       /* An iPhone often reports "no-speech" or "aborted" AFTER it has shown the
-         words. Those words used to be thrown away, so the screen showed what you
-         said and then answered "didn't catch that". Keep them. */
+         words. Keep them. */
       if (e.error === 'no-speech' || e.error === 'aborted') return finish(resolve, heard.trim().toLowerCase());
       if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
-        return finish(reject, new Error('GoMichi needs the microphone. Allow it when your phone asks, or turn it on in Settings.'));
+        return finish(reject, new Error('GoMichi needs the microphone. Close GoMichi, reopen it, and tap Allow when your phone asks.'));
       }
       if (heard.trim()) return finish(resolve, heard.trim().toLowerCase());
       finish(reject, new Error('Sorry, I couldn’t hear that. Try again.'));
@@ -58,10 +78,11 @@ export function listen({ onInterim } = {}) {
     r.onend = () => finish(resolve, heard.trim().toLowerCase());
     try { r.start(); } catch (err) { finish(reject, err); }
   });
+  return micBusy ? micFree.then(begin) : begin();
 }
 
 export function stopListening() {
-  if (current) { try { current.stop(); } catch { /* already stopped */ } current = null; }
+  if (current) { const r = current; current = null; micFree = release(r); }
 }
 
 /* A clear Canadian or US English voice if the phone has one. */
@@ -94,6 +115,7 @@ export async function speak(text) {
   if (!canSpeak() || !text) return;
   /* Straight after listening the iPhone is still switching the microphone off;
      speech started in that moment can come out silent. */
+  await micFree;   // the phone mutes speech while the microphone is open
   await pause(300);
   return new Promise((resolve) => {
     speechSynthesis.cancel();
