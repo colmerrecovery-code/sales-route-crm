@@ -91,7 +91,9 @@ export function stopListening() {
    Settings > Accessibility > Spoken Content > Voices; those sound far better,
    so they win whenever they're there. */
 const GOOD = /premium|enhanced|natural|neural/i;
-const NICE_NAMES = /^(ava|zoe|evan|nathan|joelle|noelle|samantha|allison|susan|tom|aaron|nicky|google us english)\b/i;
+// Troy wants a female voice (Dec 12 2026): female names win, male names lose.
+const NICE_NAMES = /^(ava|zoe|joelle|noelle|samantha|allison|susan|nicky|karen|moira|tessa|serena|kate|google us english)\b/i;
+const MALE = /^(evan|nathan|tom|aaron|alex|daniel|arthur|oliver|fred|rishi|gordon|lee|reed|eddy|rocko|ralph|albert|junior|grandpa)\b/i;
 const NOVELTY = /bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|albert|fred|junior|ralph|kathy|grandma|grandpa|eddy|flo|reed|rocko|sandy|shelley/i;
 let voicesCache = [];
 if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -101,7 +103,7 @@ if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
 function pickVoice() {
   const all = (voicesCache.length ? voicesCache : speechSynthesis.getVoices() || [])
     .filter((v) => v.lang?.toLowerCase().startsWith('en') && !NOVELTY.test(v.name));
-  const score = (v) => (GOOD.test(v.name) ? 100 : 0) + (NICE_NAMES.test(v.name) ? 20 : 0)
+  const score = (v) => (GOOD.test(v.name) ? 100 : 0) + (NICE_NAMES.test(v.name) ? 20 : 0) - (MALE.test(v.name) ? 60 : 0)
     + (/en[-_](us|ca)/i.test(v.lang) ? 10 : 0) + (v.localService ? 1 : 0);
   return all.sort((a, b) => score(b) - score(a))[0] || null;
 }
