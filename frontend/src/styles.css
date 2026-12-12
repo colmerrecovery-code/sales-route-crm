@@ -507,6 +507,17 @@ html[data-theme="light"] .logo-on-dark { display: none !important; }
   padding: calc(env(safe-area-inset-top, 0px) + 14px) 18px calc(env(safe-area-inset-bottom, 0px) + 18px); box-sizing: border-box; }
 .drive-top { display: flex; justify-content: space-between; align-items: center; font-size: 18px; }
 .drive-top .btn { min-height: 44px; }
+/* Opened from the Home Screen, the navy strip above runs 28px past the clock,
+   so Driving Mode's top row (title, "I'm parked") started under it and was
+   half hidden (Troy's iPhone 15, Dec 12 2026). Start the screen below the fade. */
+@media all and (display-mode: standalone) {
+  .drive { padding-top: calc(env(safe-area-inset-top, 0px) + 36px); }
+}
+/* A checkbox with its label beside it on one line, the whole row tappable.
+   .row wraps, which dropped the label under the box in the account menu. */
+.check-row { display: flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; }
+.check-row input[type=checkbox] { width: 24px; height: 24px; flex: 0 0 auto; margin: 0; padding: 0; }
+.check-row span { flex: 1 1 auto; }
 .drive-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; }
 .drive-stop { background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--cyan); border-radius: var(--r); padding: 16px; }
 .drive-eyebrow { color: var(--muted); font-size: 16px; font-weight: 600; }

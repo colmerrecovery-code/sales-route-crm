@@ -199,7 +199,10 @@ export default function Drive({ user, onUserChange }) {
 
       <div className="drive-stop">
         {route === undefined ? <div className="muted">Loading today&rsquo;s route&hellip;</div>
-          : !route ? <div className="drive-name">No route planned for today</div>
+          : !route ? (<>
+            <div className="drive-name">No route planned for today</div>
+            <div className="drive-city">You can still say &ldquo;Read my follow-ups&rdquo;.</div>
+          </>)
           : next ? (<>
             <div className="drive-eyebrow">Next stop &middot; {done + 1} of {stops.length}{next.planned_arrival ? ` · ${fmtTime(next.planned_arrival)}` : ''}</div>
             <div className="drive-name">{next.company_name}</div>

@@ -14,8 +14,8 @@ function DrivingSettings({ onClose }) {
     <h3 style={{ margin: '4px 0 8px' }}>Driving Mode</h3>
     <Link className="btn block" to="/drive" onClick={onClose} style={{ marginBottom: 8 }}>Open Driving Mode</Link>
     {locationOk() && (
-      <label className="row" style={{ gap: 10, alignItems: 'center', minHeight: 44 }}>
-        <input type="checkbox" checked={auto} onChange={flip} style={{ width: 22, height: 22 }} />
+      <label className="check-row">
+        <input type="checkbox" checked={auto} onChange={flip} />
         <span>Switch to Driving Mode automatically when I&rsquo;m driving</span>
       </label>
     )}

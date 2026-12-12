@@ -295,7 +295,7 @@ export default function Dashboard({ user, onSignOut, onUserChange }) {
         ) : (
           <div>
             <input
-              placeholder="Search a customer by name, city or code"
+              placeholder="Search by name, city or code"
               value={find}
               onFocus={loadPool}
               onChange={(e) => { loadPool(); setFind(e.target.value); setLogged(null); }}
