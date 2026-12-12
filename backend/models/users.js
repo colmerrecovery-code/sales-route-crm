@@ -16,7 +16,8 @@ export async function me(id) {
             ST_Y(home_location::geometry) AS home_lat, ST_X(home_location::geometry) AS home_lng,
             touch_days_tier1, touch_days_tier2, touch_days_tier3, touch_days_tier4,
             comped, subscription_status, current_period_end, cancel_at_period_end,
-            (phone_tip_dismissed_at IS NOT NULL) AS phone_tip_dismissed
+            (phone_tip_dismissed_at IS NOT NULL) AS phone_tip_dismissed,
+            drive_terms_accepted_at
        FROM users WHERE id=$1`, [id]);
   const u = rows[0];
   if (!u) return null;

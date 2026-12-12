@@ -17,4 +17,5 @@ r.put('/me/cadence', requireAuth, validate(c.cadenceSchema), c.setCadence);
 r.put('/me/home', requireAuth, c.setHome);
 r.post('/me/phone-steps', requireAuth, c.emailPhoneSteps);
 r.put('/me/phone-tip', requireAuth, c.dismissPhoneTip);
+r.put('/me/drive-terms', requireAuth, c.acceptDriveTerms);
 export default r;

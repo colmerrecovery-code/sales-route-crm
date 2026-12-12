@@ -17,6 +17,11 @@ export async function get(ownerId, id) {
   if (!trip) return null;
   const { rows: stops } = await query(
     `SELECT s.*, c.name AS company_name, c.company_code, c.address, c.city, c.postal_code,
+            -- A number to call from Driving Mode: the main contact's, else the company's.
+            COALESCE((SELECT cl.phone FROM clients cl WHERE cl.company_id=c.id AND cl.phone IS NOT NULL AND cl.phone<>''
+                       ORDER BY cl.is_primary DESC, cl.created_at LIMIT 1), c.phone) AS call_phone,
+            (SELECT cl.first_name FROM clients cl WHERE cl.company_id=c.id AND cl.phone IS NOT NULL AND cl.phone<>''
+              ORDER BY cl.is_primary DESC, cl.created_at LIMIT 1) AS call_name,
             ST_Y(c.location::geometry) AS lat, ST_X(c.location::geometry) AS lng, cu.tier, cu.temperature,
             b.label AS break_label, b.kind AS break_kind
        FROM trip_stops s LEFT JOIN companies c ON c.id=s.company_id LEFT JOIN customers cu ON cu.company_id=c.id

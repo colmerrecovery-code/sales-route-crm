@@ -13,6 +13,28 @@ import TripBuilder from './pages/TripBuilder.jsx';
 import Billing from './pages/Billing.jsx';
 import AssessmentRoute from './pages/AssessmentRoute.jsx';
 import Phone from './pages/Phone.jsx';
+import Drive from './pages/Drive.jsx';
+import { autoDriveOn, snoozed, watchForDriving } from './services/autoDrive.js';
+
+/* Switches to Driving Mode when the phone is moving at driving speed, if the
+   rep turned that on. Renders nothing. */
+function DriveWatcher() {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const [on, setOn] = useState(autoDriveOn);
+  useEffect(() => {
+    const changed = () => setOn(autoDriveOn());
+    window.addEventListener('gm-auto-drive', changed);
+    return () => window.removeEventListener('gm-auto-drive', changed);
+  }, []);
+  useEffect(() => {
+    if (!on || pathname === '/drive') return undefined;
+    return watchForDriving(() => {
+      if (!snoozed() && document.visibilityState === 'visible') navigate('/drive?auto=1');
+    });
+  }, [on, pathname, navigate]);
+  return null;
+}
 
 export default function App() {
   const [user, setUser] = useState(undefined); // undefined = loading
@@ -65,8 +87,13 @@ export default function App() {
   if (user.billing_required && !user.has_access) {
     return <Billing user={user} onUserChange={setUser} onSignOut={signOut} gate />;
   }
+  /* Driving Mode fills the whole screen: no menus to tap while moving. */
+  if (location.pathname === '/drive') {
+    return <ErrorBoundary resetKey="drive"><Drive user={user} onUserChange={setUser} /></ErrorBoundary>;
+  }
   return (
     <Layout user={user} onSignOut={signOut} onUserChange={setUser}>
+      <DriveWatcher />
       <ErrorBoundary resetKey={location.pathname}>
       <Routes>
         <Route path="/" element={<Dashboard user={user} onSignOut={signOut} onUserChange={setUser} />} />

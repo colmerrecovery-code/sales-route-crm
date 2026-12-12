@@ -103,6 +103,7 @@ export const api = {
   setCadence: (d) => request('PUT', '/auth/me/cadence', d),
   emailPhoneSteps: () => request('POST', '/auth/me/phone-steps'),
   dismissPhoneTip: () => request('PUT', '/auth/me/phone-tip'),
+  acceptDriveTerms: () => request('PUT', '/auth/me/drive-terms'),
 
   companies: (filters) => request('GET', `/companies${qs(filters)}`),
   companiesPage: (filters, limit, offset) => request('GET', `/companies${qs({ ...filters, limit, offset })}`),

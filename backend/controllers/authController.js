@@ -180,3 +180,10 @@ export async function dismissPhoneTip(req, res) {
   await query('UPDATE users SET phone_tip_dismissed_at = now() WHERE id=$1', [req.user.id]);
   res.json(await Users.me(req.user.id));
 }
+
+/* "I agree" on the Driving Mode safety screen. The first agreement is kept:
+   agreeing again does not move the date. */
+export async function acceptDriveTerms(req, res) {
+  await query('UPDATE users SET drive_terms_accepted_at = COALESCE(drive_terms_accepted_at, now()) WHERE id=$1', [req.user.id]);
+  res.json(await Users.me(req.user.id));
+}

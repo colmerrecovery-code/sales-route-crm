@@ -4,20 +4,9 @@ import { api, fmtDate, fmtKm, fmtDur, fmtTime, provinceParam, localDay, plusDays
 import { Code, Ring, TouchPill } from '../components/Badges.jsx';
 import AccountSheet from '../components/AccountSheet.jsx';
 import { isStandalone, phoneKind } from './Phone.jsx';
+import { findToday } from '../services/today.js';
 import { FollowUpRow, EmailWriter, WhenChips, emailTargetFor } from '../components/FollowUps.jsx';
 import { IconCheck, IconClock, IconFlame, IconMail, IconNav, IconPhone, IconRefresh, IconRoute } from '../components/Icons.jsx';
-
-/* Today, as the calendar on the wall has it. Trip dates are plain dates stored
-   at midnight UTC, so they are compared as YYYY-MM-DD strings rather than as
-   moments in time -- a Date built from "now" is an instant, and west of
-   Greenwich that instant belongs to yesterday in UTC. */
-const todayISO = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
-const dayOnly = (iso) => (iso ? String(iso).slice(0, 10) : null);
-const addDays = (iso, n) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
-const dayGap = (from, to) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86400000);
 
 export default function Dashboard({ user, onSignOut, onUserChange }) {
   const [account, setAccount] = useState(false);
@@ -49,33 +38,6 @@ export default function Dashboard({ user, onSignOut, onUserChange }) {
   const [fuDate, setFuDate] = useState(null);   // follow-up to set while logging a touch
   const [lastLogged, setLastLogged] = useState(null); // the customer just logged, for "write an email"
   const [writing, setWriting] = useState(null); // who the email writer is open for
-
-  /* Which trip, if any, is today's.
-     Prefer one already under way, then the earliest that covers today. An
-     open-ended trip has no end date to test against, so it is given a
-     fortnight's benefit of the doubt and then judged on whether the day it
-     lands on actually has stops -- which is the real question anyway. */
-  const findToday = async (all) => {
-    const today = todayISO();
-    const candidates = all
-      .filter((t) => ['draft', 'planned', 'in_progress'].includes(t.status))
-      .filter((t) => {
-        const from = dayOnly(t.start_date);
-        const to = dayOnly(t.end_date) || addDays(from, 13);
-        return from <= today && today <= to;
-      })
-      .sort((a, b) => (a.status === 'in_progress' ? -1 : b.status === 'in_progress' ? 1 : 0)
-        || dayOnly(a.start_date).localeCompare(dayOnly(b.start_date)))
-      .slice(0, 3);
-
-    for (const c of candidates) {
-      const trip = await api.trip(c.id);
-      const day = dayGap(dayOnly(trip.start_date), today) + 1;
-      const stops = trip.stops.filter((x) => x.day_number === day);
-      if (stops.length) return { trip, day, stops };
-    }
-    return null;
-  };
 
   const loadTrips = () => api.trips().then(async (all) => {
     setTrips(all.filter((x) => ['draft', 'planned', 'in_progress'].includes(x.status)).slice(0, 4));
@@ -214,6 +176,11 @@ export default function Dashboard({ user, onSignOut, onUserChange }) {
             <h2>Today&rsquo;s route</h2>
             <Link className="link" to={`/trips/${todayRoute.trip.id}`}>Open the trip &rarr;</Link>
           </div>
+          {/* One tap before setting off: the big voice screen for the road. */}
+          <Link className="btn primary block drive-start" to="/drive">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 10a7 7 0 0 0 14 0" /><path d="M12 17v4" /></svg>
+            Start Driving Mode
+          </Link>
           <div className="small muted" style={{ marginTop: -6, marginBottom: 10 }}>
             Day {todayRoute.day} of {todayRoute.trip.name} &middot;{' '}
             <b className={doneToday === dayStops.length ? 'good' : ''}>{doneToday} of {dayStops.length} visited</b>

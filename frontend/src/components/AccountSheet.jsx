@@ -3,6 +3,25 @@ import { signOutEverywhere } from './Layout.jsx';
 import { Drawer } from './Badges.jsx';
 import { IconDownload } from './Icons.jsx';
 import ThemePicker from './ThemePicker.jsx';
+import { useState as useLocalState } from 'react';
+import { autoDriveOn, setAutoDrive, locationOk } from '../services/autoDrive.js';
+
+/* Driving Mode: open it, and whether it switches on by itself. */
+function DrivingSettings({ onClose }) {
+  const [auto, setAuto] = useLocalState(autoDriveOn);
+  const flip = () => { setAutoDrive(!auto); setAuto(!auto); };
+  return (<>
+    <h3 style={{ margin: '4px 0 8px' }}>Driving Mode</h3>
+    <Link className="btn block" to="/drive" onClick={onClose} style={{ marginBottom: 8 }}>Open Driving Mode</Link>
+    {locationOk() && (
+      <label className="row" style={{ gap: 10, alignItems: 'center', minHeight: 44 }}>
+        <input type="checkbox" checked={auto} onChange={flip} style={{ width: 22, height: 22 }} />
+        <span>Switch to Driving Mode automatically when I&rsquo;m driving</span>
+      </label>
+    )}
+    <div style={{ height: 16 }} />
+  </>);
+}
 
 /**
  * The account menu on a phone.
@@ -15,6 +34,7 @@ export default function AccountSheet({ user, onClose, onSignOut }) {
   return (
     <Drawer title={user.full_name || 'Your account'} sub="Your account" onClose={onClose}>
       <p className="small muted" style={{ marginTop: 0 }}>Signed in as {user.email}</p>
+      <DrivingSettings onClose={onClose} />
       <h3 style={{ margin: '4px 0 8px' }}>Screen colours</h3>
       <ThemePicker />
       <div style={{ height: 16 }} />
