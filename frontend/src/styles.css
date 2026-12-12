@@ -529,3 +529,4 @@ html[data-theme="light"] .logo-on-dark { display: none !important; }
 .drive-lead { font-size: 18px; color: var(--muted); }
 .drive-rules { font-size: 18px; line-height: 1.45; padding-left: 22px; margin: 16px 0 22px; }
 .drive-rules li { margin-bottom: 12px; }
+.drive-rules-link { align-self: center; background: none; border: none; color: var(--cyan); font-size: 15px; text-decoration: underline; padding: 8px; cursor: pointer; }

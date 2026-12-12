@@ -29,6 +29,7 @@ export default function Drive({ user, onUserChange }) {
   const [reply, setReply] = useState('');
   const [offer, setOffer] = useState(null);       // a one-tap button the last command set up {label, href}
   const [askAuto, setAskAuto] = useState(false);
+  const [rules, setRules] = useState(false);       // reread the safety rules any time
   const pending = useRef(null);                    // an action waiting for "yes"
   const lastVisited = useRef(null);                // the stop just ticked off, for "remind me…"
   const agreed = !!user?.drive_terms_accepted_at;
@@ -151,8 +152,8 @@ export default function Drive({ user, onUserChange }) {
     if (!autoDriveOn() && locationOk()) setAskAuto(true);
   };
 
-  /* ---- The safety agreement, once, before first use ---- */
-  if (!agreed) {
+  /* ---- The safety agreement: once before first use, and to reread any time ---- */
+  if (!agreed || rules) {
     return (
       <div className="drive">
         <div className="drive-agree">
@@ -164,8 +165,12 @@ export default function Drive({ user, onUserChange }) {
             <li><b>Never read, type or scroll</b> while driving. Anything to read waits until you&rsquo;re parked.</li>
             <li><b>You are responsible</b> for driving safely and obeying the law. If anything distracts you, stop using GoMichi.</li>
           </ol>
-          <button className="btn primary block drive-big" onClick={agree}>I agree</button>
-          <button className="btn ghost block" style={{ marginTop: 10 }} onClick={() => navigate('/')}>Not now</button>
+          {agreed ? (
+            <button className="btn primary block drive-big" onClick={() => setRules(false)}>Back to Driving Mode</button>
+          ) : (<>
+            <button className="btn primary block drive-big" onClick={agree}>I agree</button>
+            <button className="btn ghost block" style={{ marginTop: 10 }} onClick={() => navigate('/')}>Not now</button>
+          </>)}
         </div>
       </div>
     );
@@ -220,6 +225,7 @@ export default function Drive({ user, onUserChange }) {
       )}
       {canListen() && !canSpeak() && <p className="drive-warn">This phone can&rsquo;t speak answers aloud; they will show on screen.</p>}
       <p className="drive-hint">Try: &ldquo;Next stop&rdquo; &middot; &ldquo;Mark it visited&rdquo; &middot; &ldquo;Remind me Friday&rdquo; &middot; &ldquo;Help&rdquo;</p>
+      <button className="drive-rules-link" onClick={() => setRules(true)}>Safety rules</button>
     </div>
   );
 }
