@@ -15,6 +15,7 @@ export function listen({ onInterim } = {}) {
   if (!Recognition) return Promise.reject(new Error('Voice isn’t available here. On an iPhone, turn on Settings → Siri → Siri & Dictation, then open GoMichi in Safari or from your Home Screen.'));
   stopListening();
   speechSynthesis?.cancel?.(); // never talk over the driver
+  primeSpeech(); // must happen inside the Talk tap, see below
   return new Promise((resolve, reject) => {
     const r = new Recognition();
     current = r;
@@ -70,16 +71,40 @@ function pickVoice() {
     || voices.find((v) => v.lang?.startsWith('en')) || null;
 }
 
+/* An iPhone only lets a web page speak if speaking first starts inside a tap.
+   GoMichi's answers come after listening and a trip to the server, long after
+   the tap, so the phone silently refused and the answer only appeared on screen
+   (Troy's iPhone 15, Dec 12 2026). A silent word during the Talk tap unlocks
+   speech for the rest of the session. */
+let primed = false;
+export function primeSpeech() {
+  if (primed || !canSpeak()) return;
+  try {
+    const u = new SpeechSynthesisUtterance(' ');
+    u.volume = 0;
+    speechSynthesis.speak(u);
+    primed = true;
+  } catch { /* try again on the next tap */ }
+}
+
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+
 /* Say something. Resolves when finished (or straight away if speech is off). */
-export function speak(text) {
-  if (!canSpeak() || !text) return Promise.resolve();
+export async function speak(text) {
+  if (!canSpeak() || !text) return;
+  /* Straight after listening the iPhone is still switching the microphone off;
+     speech started in that moment can come out silent. */
+  await pause(300);
   return new Promise((resolve) => {
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     const v = pickVoice();
     if (v) { u.voice = v; u.lang = v.lang; }
-    u.rate = 1.0;
-    u.onend = resolve; u.onerror = resolve;
+    u.rate = 1.0; u.volume = 1;
+    // iPhones sometimes never report the end; don't leave the screen waiting.
+    const guard = setTimeout(resolve, 2000 + text.length * 90);
+    u.onend = () => { clearTimeout(guard); resolve(); };
+    u.onerror = () => { clearTimeout(guard); resolve(); };
     speechSynthesis.speak(u);
   });
 }
