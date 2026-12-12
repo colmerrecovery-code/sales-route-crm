@@ -128,11 +128,22 @@ export default function Drive({ user, onUserChange }) {
     }
   };
 
+  /* The very first Talk after opening GoMichi pops up the iPhone's microphone
+     question. Answering it eats the listening session, so the driver spoke
+     into nothing and heard "I didn't hear anything" (Troy, Dec 12 2026). If
+     that first try comes back empty, listen once more by itself. */
+  const firstTry = useRef(true);
   const talk = async () => {
     if (listening) { stopListening(); return; }
     setHeard(''); setListening(true);
     try {
-      const text = await listen({ onInterim: setHeard });
+      let text = await listen({ onInterim: setHeard });
+      if (!text && firstTry.current) {
+        firstTry.current = false;
+        await speak('Okay, I’m listening.').catch(() => {});
+        text = await listen({ onInterim: setHeard }).catch(() => '');
+      }
+      firstTry.current = false;
       setListening(false);
       setHeard(text);
       await act({ ...understand(text), heard: text });

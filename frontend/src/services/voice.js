@@ -85,11 +85,25 @@ export function stopListening() {
   if (current) { const r = current; current = null; micFree = release(r); }
 }
 
-/* A clear Canadian or US English voice if the phone has one. */
+/* The most natural English voice the phone offers. The first pick was any
+   en-CA voice, which on an iPhone is an old, robotic one (Troy, Dec 12 2026).
+   iPhones also carry "Enhanced" and "Premium" voices once downloaded in
+   Settings > Accessibility > Spoken Content > Voices; those sound far better,
+   so they win whenever they're there. */
+const GOOD = /premium|enhanced|natural|neural/i;
+const NICE_NAMES = /^(ava|zoe|evan|nathan|joelle|noelle|samantha|allison|susan|tom|aaron|nicky|google us english)\b/i;
+const NOVELTY = /bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|albert|fred|junior|ralph|kathy|grandma|grandpa|eddy|flo|reed|rocko|sandy|shelley/i;
+let voicesCache = [];
+if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+  voicesCache = speechSynthesis.getVoices() || [];
+  speechSynthesis.addEventListener?.('voiceschanged', () => { voicesCache = speechSynthesis.getVoices() || []; });
+}
 function pickVoice() {
-  const voices = speechSynthesis.getVoices() || [];
-  return voices.find((v) => v.lang === 'en-CA') || voices.find((v) => v.lang === 'en-US' && /samantha|google|natural/i.test(v.name))
-    || voices.find((v) => v.lang?.startsWith('en')) || null;
+  const all = (voicesCache.length ? voicesCache : speechSynthesis.getVoices() || [])
+    .filter((v) => v.lang?.toLowerCase().startsWith('en') && !NOVELTY.test(v.name));
+  const score = (v) => (GOOD.test(v.name) ? 100 : 0) + (NICE_NAMES.test(v.name) ? 20 : 0)
+    + (/en[-_](us|ca)/i.test(v.lang) ? 10 : 0) + (v.localService ? 1 : 0);
+  return all.sort((a, b) => score(b) - score(a))[0] || null;
 }
 
 /* An iPhone only lets a web page speak if speaking first starts inside a tap.
@@ -122,7 +136,7 @@ export async function speak(text) {
     const u = new SpeechSynthesisUtterance(text);
     const v = pickVoice();
     if (v) { u.voice = v; u.lang = v.lang; }
-    u.rate = 1.0; u.volume = 1;
+    u.rate = 1.0; u.pitch = 1.0; u.volume = 1;
     // iPhones sometimes never report the end; don't leave the screen waiting.
     const guard = setTimeout(resolve, 2000 + text.length * 90);
     u.onend = () => { clearTimeout(guard); resolve(); };
