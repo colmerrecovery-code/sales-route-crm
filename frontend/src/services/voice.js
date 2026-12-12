@@ -19,25 +19,43 @@ export function listen({ onInterim } = {}) {
     const r = new Recognition();
     current = r;
     r.lang = navigator.language || 'en-CA';
-    r.interimResults = !!onInterim;
+    r.interimResults = true; // iPhones often never mark a result final, so keep the latest words
     r.maxAlternatives = 1;
     r.continuous = false;
     let heard = '';
+    let done = false;
+    let quiet = null;
+    const finish = (fn, v) => {
+      if (done) return;
+      done = true; clearTimeout(quiet); current = null;
+      fn(v);
+    };
     r.onresult = (e) => {
-      const text = Array.from(e.results).map((x) => x[0].transcript).join(' ');
-      heard = text;
-      onInterim?.(text);
+      /* One utterance. iPhones repeat earlier words as extra results, so joining
+         every result gave "read my follow-ups read my follow-ups" and no command
+         matched (Troy's iPhone 15, Dec 12 2026). The latest result is the whole
+         phrase so far. */
+      const last = e.results[e.results.length - 1];
+      heard = (last && last[0] && last[0].transcript) || heard;
+      onInterim?.(heard);
+      /* iPhones also keep listening long after you stop talking. Treat 1.2
+         seconds without new words as the end of the sentence. */
+      clearTimeout(quiet);
+      quiet = setTimeout(() => { try { r.stop(); } catch { /* ended */ } }, 1200);
     };
     r.onerror = (e) => {
-      current = null;
-      if (e.error === 'no-speech' || e.error === 'aborted') return resolve('');
+      /* An iPhone often reports "no-speech" or "aborted" AFTER it has shown the
+         words. Those words used to be thrown away, so the screen showed what you
+         said and then answered "didn't catch that". Keep them. */
+      if (e.error === 'no-speech' || e.error === 'aborted') return finish(resolve, heard.trim().toLowerCase());
       if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
-        return reject(new Error('GoMichi needs the microphone. Allow it when your phone asks, or turn it on in Settings.'));
+        return finish(reject, new Error('GoMichi needs the microphone. Allow it when your phone asks, or turn it on in Settings.'));
       }
-      reject(new Error('Sorry, I couldn’t hear that. Try again.'));
+      if (heard.trim()) return finish(resolve, heard.trim().toLowerCase());
+      finish(reject, new Error('Sorry, I couldn’t hear that. Try again.'));
     };
-    r.onend = () => { current = null; resolve(heard.trim().toLowerCase()); };
-    try { r.start(); } catch (err) { current = null; reject(err); }
+    r.onend = () => finish(resolve, heard.trim().toLowerCase());
+    try { r.start(); } catch (err) { finish(reject, err); }
   });
 }
 

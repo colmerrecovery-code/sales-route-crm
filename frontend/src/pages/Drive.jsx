@@ -121,7 +121,10 @@ export default function Drive({ user, onUserChange }) {
         return say(`${list.length} follow-up${list.length > 1 ? 's' : ''} due: ${names.join(', ')}${list.length > 5 ? ', and more' : ''}. The details will wait until you’re parked.`);
       }
       default:
-        return say('Sorry, I didn’t catch that. Say help to hear what I can do.');
+        // Say what was heard, so a mis-hearing is obvious rather than a mystery.
+        return say(cmd.heard
+          ? `I heard “${cmd.heard}”, but I don’t know that one yet. Say help to hear what I can do.`
+          : 'I didn’t hear anything. Tap Talk and speak after the tone.');
     }
   };
 
@@ -132,7 +135,7 @@ export default function Drive({ user, onUserChange }) {
       const text = await listen({ onInterim: setHeard });
       setListening(false);
       setHeard(text);
-      await act(understand(text));
+      await act({ ...understand(text), heard: text });
     } catch (e) {
       setListening(false);
       say(e.message);
