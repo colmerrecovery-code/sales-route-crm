@@ -124,7 +124,7 @@ export default function Drive({ user, onUserChange }) {
         // Say what was heard, so a mis-hearing is obvious rather than a mystery.
         return say(cmd.heard
           ? `I heard “${cmd.heard}”, but I don’t know that one yet. Say help to hear what I can do.`
-          : 'I didn’t hear anything. Tap Talk and speak after the tone.');
+          : 'I didn’t hear anything. Tap Talk and try again.');
     }
   };
 
