@@ -17,7 +17,8 @@ import express, { Router } from 'express';
    Without a key, /status says so and the phone falls back to its own voice. */
 
 const r = Router();
-const KEY = () => process.env.AZURE_SPEECH_KEY || '';
+// Trimmed: a key pasted into Render with a trailing space or line break is rejected by Azure (401).
+const KEY = () => (process.env.AZURE_SPEECH_KEY || '').replace(/\s+/g, '');
 const REGION = () => (process.env.AZURE_SPEECH_REGION || 'canadacentral').trim().toLowerCase();
 const VOICE = () => process.env.AZURE_SPEECH_VOICE || 'en-US-AvaMultilingualNeural';
 const LIMIT = () => Number(process.env.VOICE_DAILY_LIMIT || 400);
@@ -56,7 +57,7 @@ r.post('/speak', express.json({ limit: '16kb' }), async (req, res, next) => {
       body: ssml,
     });
     if (!az.ok) {
-      console.error('Azure speak failed', az.status, (await az.text()).slice(0, 300));
+      console.error('Azure speak failed', az.status, `region=${REGION()} keyLength=${KEY().length}`, (await az.text()).slice(0, 300));
       return res.status(502).json({ error: 'Voice service unavailable.' });
     }
     const audio = Buffer.from(await az.arrayBuffer());
@@ -80,7 +81,7 @@ r.post('/listen', express.raw({ type: () => true, limit: '3mb' }), async (req, r
       body: req.body,
     });
     if (!az.ok) {
-      console.error('Azure listen failed', az.status, (await az.text()).slice(0, 300));
+      console.error('Azure listen failed', az.status, `region=${REGION()} keyLength=${KEY().length}`, (await az.text()).slice(0, 300));
       return res.status(502).json({ error: 'Voice service unavailable.' });
     }
     const out = await az.json();
