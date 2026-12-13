@@ -120,11 +120,24 @@ export default function Drive({ user, onUserChange }) {
         const names = list.slice(0, 5).map((f) => f.company_name || f.client_name).filter(Boolean);
         return say(`${list.length} follow-up${list.length > 1 ? 's' : ''} due: ${names.join(', ')}${list.length > 5 ? ', and more' : ''}. The details will wait until you’re parked.`);
       }
-      default:
-        // Say what was heard, so a mis-hearing is obvious rather than a mystery.
-        return say(cmd.heard
-          ? `I heard “${cmd.heard}”, but I don’t know that one yet. Say help to hear what I can do.`
-          : 'I didn’t hear anything. Tap Talk and try again.');
+      default: {
+        if (!cmd.heard) return say('I didn’t hear anything. Tap Talk and try again.');
+        /* Not one of the built-in commands: ask the assistant, in the rep's own
+           words, with today's route and follow-ups (Troy didn't want reps
+           memorising phrases, Dec 12 2026). */
+        try {
+          const due = await api.followUps({ until: localDay() }).catch(() => []);
+          const today = [
+            route ? `Route today: ${stops.length} stops, ${stops.filter((x) => x.visited).length} visited.` : 'No route planned today.',
+            ...stops.map((x, i) => `Stop ${i + 1}: ${x.company_name}${x.city ? `, ${x.city}` : ''}${x.planned_arrival ? `, planned ${fmtTime(x.planned_arrival)}` : ''}${x.visited ? ' (visited)' : ''}${x.call_name ? `, contact ${x.call_name}` : ''}`),
+            next ? `Next stop: ${next.company_name}.` : '',
+            due.length ? `Follow-ups due: ${due.slice(0, 10).map((f) => `${f.company_name || f.client_name || 'customer'}${f.note ? ` (${f.note})` : ''}${f.due_on ? ` due ${f.due_on}` : ''}`).join('; ')}.` : 'No follow-ups due.',
+          ].filter(Boolean).join('\n');
+          const { reply } = await api.voiceAsk(cmd.heard, today);
+          if (reply) return say(reply);
+        } catch { /* fall through */ }
+        return say(`I heard “${cmd.heard}”, but I couldn’t work that one out. Say help to hear what I can do.`);
+      }
     }
   };
 

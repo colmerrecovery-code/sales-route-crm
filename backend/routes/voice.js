@@ -1,4 +1,5 @@
 import express, { Router } from 'express';
+import { driveAnswer, aiReady, AiError } from '../services/ai.js';
 
 /* Driving Mode's voice, done by Microsoft Azure instead of the phone.
 
@@ -87,6 +88,23 @@ r.post('/listen', express.raw({ type: () => true, limit: '3mb' }), async (req, r
     const out = await az.json();
     res.json({ text: out.RecognitionStatus === 'Success' ? (out.DisplayText || '') : '' });
   } catch (e) { next(e); }
+});
+
+/* Anything Driving Mode's built-in commands don't cover: the rep's words go
+   to Claude with today's route and follow-ups, and a spoken answer comes back. */
+r.post('/ask', express.json({ limit: '32kb' }), async (req, res, next) => {
+  try {
+    if (!aiReady()) return res.status(503).json({ error: 'The assistant is not switched on.' });
+    if (!allowed(req.user.id)) return res.status(429).json({ error: 'Daily voice limit reached.' });
+    const question = String(req.body?.text || '').trim().slice(0, 500);
+    const today = String(req.body?.today || '').slice(0, 6000);
+    if (!question) return res.json({ reply: '' });
+    const reply = await driveAnswer({ rep: req.user.name, question, today });
+    res.json({ reply });
+  } catch (e) {
+    if (e instanceof AiError) return res.status(e.status || 503).json({ error: e.message });
+    next(e);
+  }
 });
 
 export default r;

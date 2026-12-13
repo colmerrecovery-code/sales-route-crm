@@ -97,6 +97,7 @@ export const api = {
   forgotPassword: (email) => request('POST', '/auth/forgot', { email }),
   resetPassword: (token, new_password) => request('POST', '/auth/reset', { token, new_password }),
   billingStatus: () => request('GET', '/billing/status'),
+  voiceAsk: (text, today) => request('POST', '/voice/ask', { text, today }),
   startCheckout: () => request('POST', '/billing/checkout'),
   openBillingPortal: () => request('POST', '/billing/portal'),
   config: () => (cfgOnce ||= request('GET', '/auth/config')),

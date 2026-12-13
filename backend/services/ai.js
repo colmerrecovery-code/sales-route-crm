@@ -77,7 +77,7 @@ export function parseDraft(text) {
 /* One call to Claude: a system prompt, one message, the reply's text. Every
    failure becomes an AiError with a plain message for the rep; the details
    go to Render's log for Troy. */
-async function ask({ system, content, max_tokens = 700 }) {
+async function ask({ system, content, max_tokens = 700, model }) {
   if (!aiReady()) throw new AiError('AI features are not switched on yet.');
   let res;
   try {
@@ -89,7 +89,7 @@ async function ask({ system, content, max_tokens = 700 }) {
         'x-api-key': process.env.ANTHROPIC_API_KEY,
         'anthropic-version': '2023-06-01',
       },
-      body: JSON.stringify({ model: MODEL(), max_tokens, system, messages: [{ role: 'user', content }] }),
+      body: JSON.stringify({ model: model || MODEL(), max_tokens, system, messages: [{ role: 'user', content }] }),
       signal: AbortSignal.timeout(45000),
     });
   } catch (e) {
@@ -129,4 +129,27 @@ export async function summarizeNeeds({ person, company, qa }) {
   const text = (await ask({ system: NEEDS, content: lines.join('\n'), max_tokens: 500 })).trim();
   if (!text) throw new AiError('The AI came back empty. Please try again.');
   return text.slice(0, 3000);
+}
+
+/* ---------- Driving Mode: answer anything, in plain speech ----------
+   Driving Mode understands a few commands by itself (next stop, mark it
+   visited...). Troy didn't want reps memorising phrases (Dec 12 2026), so
+   anything else goes here: the rep's own words plus today's route and
+   follow-ups, answered in a sentence or two that sound right read aloud.
+   A fast, cheap model, since the driver is waiting. */
+const FAST = () => process.env.ANTHROPIC_FAST_MODEL || 'claude-haiku-5-5';
+const DRIVE = `You are GoMichi, the voice assistant in a field sales rep's car in Canada. The rep is driving, so your reply is read aloud.
+
+Rules:
+- Answer in one or two short, natural spoken sentences, like a helpful colleague in the passenger seat. Warm, plain Canadian English.
+- No lists, no symbols, no markdown, no web addresses, no emojis.
+- Use only the facts in "Today" below for anything about the rep's customers, route or follow-ups. Never invent customers, times, prices or history. If the answer isn't there, say so simply and suggest they check when parked.
+- Never ask the rep to look at, read, type or scroll on the screen while moving.
+- GoMichi can do these things by voice: next stop, how many stops left, mark it visited, remind me (day) about (topic), read my follow-ups, call them, directions, I'm parked. If the rep asks for one of these in other words, tell them in a few words what to say, for example: Just say "mark it visited".
+- For general questions (weather small talk, a quick fact, a word of encouragement) answer briefly and kindly.`;
+
+export async function driveAnswer({ rep, question, today }) {
+  const content = `Rep: ${rep || 'the rep'}\nToday:\n${today || '(nothing loaded)'}\n\nThe rep just said: "${question}"`;
+  const text = (await ask({ system: DRIVE, content, max_tokens: 160, model: FAST() })).trim();
+  return text.replace(/[*_#`>]/g, '').slice(0, 600);
 }
