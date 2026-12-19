@@ -132,7 +132,7 @@ const updateLog = z.object(logFields).partial().extend({ submitted: z.boolean().
 
 const LCOLS = `m.id, m.vehicle_id, v.name AS vehicle_name, v.rate_per_km::float AS rate_per_km,
   to_char(m.log_date, 'YYYY-MM-DD') AS log_date, m.start_km, m.end_km, m.personal_km,
-  m.destinations, m.purpose, m.notes, m.submitted_at, m.paid_at`;
+  m.destinations, m.purpose, m.notes, m.submitted_at, m.paid_at, m.approved_at`;
 
 function shape(x, planned) {
   const total = x.start_km != null && x.end_km != null ? x.end_km - x.start_km : null;

@@ -368,6 +368,7 @@ export default function Expenses() {
                 <div className="exp-ticks">
                   <label className="check-row"><input type="checkbox" checked={!!e.submitted_at} onChange={() => tick(e, 'submitted')} /><span>Submitted</span></label>
                   <label className={`check-row${e.submitted_at ? '' : ' off'}`}><input type="checkbox" checked={!!e.paid_at} disabled={!e.submitted_at} onChange={() => tick(e, 'paid')} /><span>Paid</span></label>
+                  {e.approved_at && !e.paid_at && <span className="small good">&#10003; Approved by your manager</span>}
                 </div>
               </div>
             ))}

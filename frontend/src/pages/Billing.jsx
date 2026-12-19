@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { api } from '../services/api.js';
 import { Lockup } from '../components/Icons.jsx';
 import DataExport from '../components/DataExport.jsx';
+import { Link } from 'react-router-dom';
+import { guessCurrency, saveCurrency, PRICES, priceLabel, taxNote } from '../services/currency.js';
 
 const longDate = (d) => d ? new Date(d).toLocaleDateString('en-CA', { month: 'long', day: 'numeric', year: 'numeric' }) : '';
 
@@ -16,6 +18,7 @@ export default function Billing({ user, onUserChange, onSignOut, gate }) {
   const [err, setErr] = useState(null);
   const justPaid = new URLSearchParams(window.location.search).get('done') === '1';
   const [waiting, setWaiting] = useState(justPaid);
+  const [cur, setCur] = useState(guessCurrency);
   const navigate = useNavigate();
 
   async function load() {
@@ -56,8 +59,20 @@ export default function Billing({ user, onUserChange, onSignOut, gate }) {
   }
 
   const active = s && ['active', 'trialing', 'past_due'].includes(s.status);
+  const paidCur = s?.currency || 'cad';
   let body;
   if (!s) body = <p className="muted">{err || 'Loading…'}</p>;
+  else if (s.team_covers && !active) body = (
+    <div className="alert ok" role="status">Your GoMichi plan is paid by your team, <b>{s.team_name}</b>. There&rsquo;s nothing for you to pay. <Link className="link" to="/team">Open your team</Link></div>
+  );
+  else if (gate && user.team_id) body = user.team_role === 'owner' ? (
+    <>
+      <p>Your team, <b>{user.team_name}</b>, doesn&rsquo;t have an active subscription. Start it to switch GoMichi back on for everyone.</p>
+      <Link className="btn primary block" to="/team">Open my team&rsquo;s billing</Link>
+    </>
+  ) : (
+    <p>Your team, <b>{user.team_name}</b>, doesn&rsquo;t have an active subscription right now. Please ask your team owner to start it.</p>
+  );
   else if (waiting) body = (
     <div className="alert ok" role="status">Thank you! Your payment went through. Switching on your subscription now…</div>
   );
@@ -67,7 +82,8 @@ export default function Billing({ user, onUserChange, onSignOut, gate }) {
         {s.status === 'trialing' ? 'Your free trial is on.' : 'Your GoMichi subscription is active.'}{' '}
         {s.cancel_at_period_end
           ? <>It is cancelled and stays on until <b>{longDate(s.current_period_end)}</b>. You won't be charged again.</>
-          : <>Next payment of $29.99 CAD plus GST/HST on <b>{longDate(s.current_period_end)}</b>.</>}
+          : <>Next payment of {priceLabel(PRICES.solo, paidCur)} {taxNote(paidCur)} on <b>{longDate(s.current_period_end)}</b>.</>}
+        {s.team_covers && <> Your team, {s.team_name}, now pays for GoMichi: cancel this Solo plan below so you don&rsquo;t pay twice.</>}
       </div>
       {s.status === 'past_due' && (
         <div className="alert" role="alert" style={{ marginTop: 10 }}>Your last payment didn't go through. Please update your card so GoMichi keeps working.</div>
@@ -84,17 +100,25 @@ export default function Billing({ user, onUserChange, onSignOut, gate }) {
   else if (!s.ready) body = <p className="muted">Subscriptions are opening soon.</p>;
   else body = (
     <>
-      <div className="price"><span className="amt">$29.99</span> <span className="muted">CAD a month, plus GST/HST</span></div>
+      <div className="price"><span className="amt">{priceLabel(PRICES.solo, cur)}</span> <span className="muted">a month, {taxNote(cur)}</span></div>
+      <div className="chips" role="radiogroup" aria-label="Currency" style={{ margin: '8px 0 4px' }}>
+        <span className="small muted">Pay in:</span>
+        {[['cad', 'Canadian dollars'], ['usd', 'US dollars']].map(([k, l]) => (
+          <button key={k} type="button" role="radio" aria-checked={cur === k} className={'chip' + (cur === k ? ' on' : '')}
+            onClick={() => { setCur(k); saveCurrency(k); }}>{l}</button>
+        ))}
+      </div>
       <ul className="small" style={{ paddingLeft: 18, lineHeight: 1.6 }}>
-        <li>Route planning, customers, follow-ups and your own contact book</li>
-        <li>Tax is added at checkout for your province: $33.89 a month in Ontario with 13% HST</li>
+        <li>Route planning, customers, follow-ups, expenses, mileage and your own contact book</li>
+        <li>{cur === 'usd' ? 'US sales tax is added at checkout only where it applies' : 'Tax is added at checkout for your province: $33.89 a month in Ontario with 13% HST'}</li>
         <li>Renews automatically every month until you cancel</li>
         <li>Cancel any time and keep using GoMichi to the end of the month you paid for</li>
         <li>Paid months are not refunded</li>
       </ul>
-      <button className="btn primary block" disabled={busy} onClick={() => go(api.startCheckout)}>
-        {busy ? 'Opening secure checkout…' : 'Subscribe for $29.99 a month'}
+      <button className="btn primary block" disabled={busy} onClick={() => go(() => api.startCheckout(cur))}>
+        {busy ? 'Opening secure checkout…' : `Subscribe for ${priceLabel(PRICES.solo, cur)} a month`}
       </button>
+      {!gate && !user.team_id && <p className="small muted">Buying for a whole team? <Link className="link" to="/team">See the Team plan</Link>, {priceLabel(PRICES.team, cur)} per person with a shared manager dashboard.</p>}
       <p className="small muted">You'll pay on Stripe's secure page. By subscribing you agree to the{' '}
         <a className="link" href="/legal/terms" target="_blank" rel="noreferrer">Terms of Service</a>.</p>
       {s.can_manage && (

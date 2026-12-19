@@ -59,7 +59,7 @@ const updateSchema = z.object({ ...fields }).partial().extend({
 /* What the app sees: everything but the photo itself. */
 const COLS = `id, to_char(spent_on, 'YYYY-MM-DD') AS spent_on, category, vendor, location, purpose,
   attendees, paid_with, notes, cost::float AS cost, tip::float AS tip, tax::float AS tax, taxes,
-  total::float AS total, currency, submitted_at, paid_at, receipt IS NOT NULL AS has_receipt,
+  total::float AS total, currency, submitted_at, paid_at, approved_at, receipt IS NOT NULL AS has_receipt,
   receipt_deleted_at, created_at`;
 
 function totals(b) {

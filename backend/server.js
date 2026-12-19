@@ -15,6 +15,7 @@ import assessRoutes from './routes/assess.js';
 import exportRoutes from './routes/export.js';
 import surveyRoutes from './routes/survey.js';
 import leadRoutes from './routes/leads.js';
+import teamRoutes, { publicTeam } from './routes/team.js';
 import expenseRoutes from './routes/expenses.js';
 import mileageRoutes from './routes/mileage.js';
 import voiceRoutes from './routes/voice.js';
@@ -87,6 +88,10 @@ app.use('/api/export', requireAuth, exportRoutes);
 app.use('/api/survey', surveyRoutes);
 // Public sales page: the hours-saved calculator and the team accounts waiting list.
 app.use('/api/leads', leadRoutes);
+// Team plan. What an invitation link is for needs no sign-in; the rest does.
+// No subscription check: an unpaid team's owner must reach the page to pay.
+app.use('/api/team-invite', publicTeam);
+app.use('/api/team', requireAuth, teamRoutes);
 
 /* The survey pages are plain files, not part of the React app, so a salesperson
    opening the link never meets GoMichi's sign-in screen. Served before the

@@ -2,13 +2,14 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../services/api.js';
 import './landing.css';
+import { guessCurrency, saveCurrency, PRICES, priceLabel, taxNote } from '../services/currency.js';
 
 /* The public sales page at gomichi.app, for anyone who isn't signed in.
    Signed-in people, and the app opened from the Home Screen, never see it.
    Everything promised here must be something GoMichi does today; team
    accounts are offered as "coming", with a waiting list. */
 
-const PRICE = 29.99;
+const PRICE = PRICES.solo;
 
 const FEATURES = [
   {
@@ -89,18 +90,18 @@ const FEATURES = [
   },
 ];
 
-const AUDIENCES = [
+const audiences = (cur) => [
   {
     title: 'Sales reps', lead: 'More time selling. Less time on paperwork.',
     text: 'GoMichi plans your routes, reminds you who\u2019s due, writes your follow-up emails, and handles your receipts and kilometres. Sales is a numbers game: more visits and more follow-ups mean more closes, and more money in your pocket.',
   },
   {
     title: 'Sales managers', lead: 'A team that follows up, every time.',
-    text: 'Every rep gets the same simple way to plan their week, log their calls and keep their promises to customers. Team accounts are coming, so you can see your team\u2019s plans and activity and coach where it\u2019s needed.',
+    text: 'With the Team plan, see each rep\u2019s visits, calls, emails, follow-ups, routes and kilometres by day, week, month, quarter or year. Spot who\u2019s falling behind, coach where it\u2019s needed, and approve expenses and mileage in one place.',
   },
   {
     title: 'Business owners', lead: 'A sales system without the big CRM price.',
-    text: 'Big CRMs cost a fortune and take months to set up. GoMichi is $29.99 a month per person, on the phone your people already carry. If it helps each rep close one extra deal a month, it pays for itself many times over.',
+    text: `Big CRMs cost a fortune and take months to set up. The GoMichi Team plan is ${priceLabel(PRICES.team, cur)} per person a month, on the phone your people already carry, and your customers stay with the company when a rep leaves. If it helps each rep close one extra deal a month, it pays for itself many times over.`,
   },
   {
     title: 'Service techs and drivers', lead: 'Electricians, HVAC, plumbers, appliance repair, delivery.',
@@ -108,11 +109,12 @@ const AUDIENCES = [
   },
 ];
 
-const FAQ = [
-  ['What does it cost?', `$${PRICE} CAD a month per person, plus GST/HST. It renews monthly, and you can cancel any time. GoMichi stays on to the end of the month you've paid for.`],
+const faq = (cur) => [
+  ['What does it cost?', `Solo is ${priceLabel(PRICES.solo, cur)} a month; the Team plan is ${priceLabel(PRICES.team, cur)} per person a month (3 people minimum), ${taxNote(cur)}. Canadians pay in Canadian dollars, US customers in US dollars. Plans renew monthly, and you can cancel any time: GoMichi stays on to the end of the month you've paid for.`],
+  ['What does a manager see on the Team plan?', 'Each person\u2019s routes, visits, calls, emails, notes, follow-ups, expenses and mileage, for any day, week, month, quarter or year. Personal kilometres show only as a total. Reps are told exactly what their team can see before they join.'],
   ['Do I need to download anything?', 'No. GoMichi works in your phone\u2019s browser, and you add it to your Home Screen in about a minute, so it opens like any app. It works on a computer too.'],
   ['My company won\u2019t pay for it. Can I get it myself?', 'Yes. Many reps pay for GoMichi themselves, because it saves them hours every week and helps them close more. Your customers and contacts are private to you.'],
-  ['Who can see my customers?', 'Only you. Nobody else using GoMichi can see your customers, contacts or notes.'],
+  ['Who can see my customers?', 'On Solo, only you. On a Team plan, your team\u2019s owner and managers can see the team\u2019s work, and the customers belong to the company.'],
   ['Can I get my data out?', 'Yes, any time, even after you cancel. Download your contacts, customers, history and trips as spreadsheet files.'],
   ['Is there help if I get stuck?', 'Yes: a 5-minute how-to video, written instructions you can download, and email support at accounts@colmercorp.com.'],
 ];
@@ -143,7 +145,9 @@ function calc(a) {
     visits: hours / SAVE.visitHrs,
     followups: recovered,
     salesValue: recovered * SAVE.close * a.sale,
-    cost: PRICE * a.people,
+    // 1 or 2 people: Solo each. 3 or more: the Team plan.
+    cost: a.people >= 3 ? PRICES.team * Math.round(a.people) : PRICE * Math.max(1, Math.round(a.people)),
+    plan: a.people >= 3 ? 'Team' : 'Solo',
   };
 }
 
@@ -195,7 +199,7 @@ function Calculator() {
           <li>About <b>{Math.round(r.followups)}</b> follow-ups a month that no longer slip</li>
           {r.salesValue > 0 && <li>If 1 in 5 of those turns into a sale: <b>{money(r.salesValue)}</b> a month</li>}
         </ul>
-        <div className="lp-vs">GoMichi costs <b>{money(r.cost)}</b> a month{a.people > 1 ? ` for ${Math.round(a.people)} people` : ''}.
+        <div className="lp-vs">GoMichi {r.plan} costs <b>{money(r.cost)}</b> a month{a.people > 1 ? ` for ${Math.round(a.people)} people` : ''}.
           {back > r.cost && <> That&rsquo;s about <b>{Math.max(1, Math.round(back / r.cost))}&times;</b> back for every dollar.</>}
         </div>
         <p className="lp-fine">Estimates from your answers, assuming GoMichi saves about 75% of route planning, 70% of expense work and 80% of mileage logging, half of missed follow-ups are caught, and a visit takes about 1.5 hours with driving. Your results will vary.</p>
@@ -224,24 +228,27 @@ function TeamsWaitlist() {
     e.preventDefault(); setState({ busy: true });
     try {
       await api.sendLead({ kind: 'teams', name: f.name || undefined, email: f.email, company: f.company || undefined,
-        role: 'Manager or owner', team_size: f.team ? Math.max(1, Math.round(Number(f.team))) : undefined, updates_ok: true });
+        role: 'Team walkthrough request', team_size: f.team ? Math.max(1, Math.round(Number(f.team))) : undefined, updates_ok: true });
       setState({ ok: true });
     } catch (err) { setState({ msg: (err.issues && Object.values(err.issues).flat()[0]) || err.message }); }
   }
-  if (state?.ok) return <div className="lp-thanks">You&rsquo;re on the list. We&rsquo;ll email you as soon as team accounts are ready.</div>;
+  if (state?.ok) return <div className="lp-thanks">Thanks! Troy will be in touch soon to set up a walkthrough.</div>;
   return (
     <form className="lp-lead lp-wait" onSubmit={send}>
       <input placeholder="Your name" value={f.name} onChange={e => setF({ ...f, name: e.target.value })} autoComplete="name" />
       <input placeholder="Work email" type="email" required value={f.email} onChange={e => setF({ ...f, email: e.target.value })} autoComplete="email" />
       <input placeholder="Company" value={f.company} onChange={e => setF({ ...f, company: e.target.value })} autoComplete="organization" />
       <input placeholder="People on the road" type="number" inputMode="numeric" min="1" value={f.team} onChange={e => setF({ ...f, team: e.target.value })} />
-      <button className="lp-btn" disabled={state?.busy}>{state?.busy ? 'Sending\u2026' : 'Join the waiting list'}</button>
+      <button className="lp-btn" disabled={state?.busy}>{state?.busy ? 'Sending\u2026' : 'Request a walkthrough'}</button>
       {state?.msg && <div className="lp-err">{state.msg}</div>}
     </form>
   );
 }
 
 export default function Landing() {
+  const [cur, setCurState] = useState(guessCurrency);
+  const setCur = (c) => { setCurState(c); saveCurrency(c); };
+  const solo = priceLabel(PRICES.solo, cur), team = priceLabel(PRICES.team, cur);
   return (
     <div className="lp">
       <header className="lp-top">
@@ -254,7 +261,7 @@ export default function Landing() {
           <h1>The app that plans your day on the road, so you can sell more.</h1>
           <p>Routes, follow-ups, receipts and mileage, all on your phone. Built by a sales rep with 30 years on the road, for everyone who makes a living driving from one customer to the next.</p>
           <div className="lp-ctas">
-            <Link to="/signup" className="lp-btn lp-btn-big">Start now: ${PRICE} a month</Link>
+            <Link to="/signup" className="lp-btn lp-btn-big">Start now: {solo} a month</Link>
             <a href="#savings" className="lp-btn lp-btn-ghost">How many hours will I save?</a>
           </div>
           <p className="lp-small">Cancel any time. Works on any phone, no app store needed.</p>
@@ -284,7 +291,7 @@ export default function Landing() {
       <section className="lp-who">
         <h2>Everyone on the team wins</h2>
         <div className="lp-cards">
-          {AUDIENCES.map(c => (
+          {audiences(cur).map(c => (
             <div key={c.title} className="lp-card">
               <h3>{c.title}</h3>
               <div className="lp-card-lead">{c.lead}</div>
@@ -302,14 +309,52 @@ export default function Landing() {
 
       <section className="lp-self">
         <h2>Your company won&rsquo;t pay for it? Get it for yourself.</h2>
-        <p>GoMichi is ${PRICE} a month, less than a tank of gas. If it helps you close one more deal a month, it&rsquo;s paid for itself, and the extra commission is yours. Your customers, contacts and notes stay private to you.</p>
+        <p>GoMichi Solo is {solo} a month, less than a tank of gas. If it helps you close one more deal a month, it&rsquo;s paid for itself, and the extra commission is yours. Your customers, contacts and notes stay private to you.</p>
         <Link to="/signup" className="lp-btn lp-btn-big">Start now</Link>
       </section>
 
-      <section className="lp-teams">
-        <h2>Team accounts are coming</h2>
-        <p>Sales managers and owners: soon you&rsquo;ll be able to see your team&rsquo;s plans, calls and visits in one place, and coach where it&rsquo;s needed. Join the waiting list to be first in line. Until then, each person can start today on their own account.</p>
-        <TeamsWaitlist />
+      <section className="lp-plans" id="plans">
+        <h2>Two simple plans</h2>
+        <div className="lp-cur" role="radiogroup" aria-label="Currency">
+          {[['cad', 'Canadian dollars'], ['usd', 'US dollars']].map(([k, l]) => (
+            <button key={k} type="button" role="radio" aria-checked={cur === k} className={'lp-cur-b' + (cur === k ? ' on' : '')} onClick={() => setCur(k)}>{l}</button>
+          ))}
+        </div>
+        <div className="lp-plan-row">
+          <div className="lp-plan">
+            <h3>Solo</h3>
+            <div className="lp-plan-price">{solo}<span> a month</span></div>
+            <div className="lp-plan-tax">{taxNote(cur)}</div>
+            <ul>
+              <li>Route planning with Google Maps</li>
+              <li>Follow-up reminders and AI-written emails</li>
+              <li>Receipts read for you, and expense reports</li>
+              <li>Mileage log from your odometer</li>
+              <li>Your private customers and contacts</li>
+            </ul>
+            <Link to="/signup" className="lp-btn lp-btn-big">Start Solo</Link>
+          </div>
+          <div className="lp-plan lp-plan-team">
+            <div className="lp-plan-tag">For businesses</div>
+            <h3>Team</h3>
+            <div className="lp-plan-price">{team}<span> per person a month</span></div>
+            <div className="lp-plan-tax">{taxNote(cur)} &middot; 3 people minimum</div>
+            <ul>
+              <li>Everything in Solo, for every rep</li>
+              <li>Manager and owner dashboard: visits, calls, emails, follow-ups, routes and km</li>
+              <li>See anyone&rsquo;s activity and notes, and coach where it&rsquo;s needed</li>
+              <li>Approve expenses and mileage in GoMichi</li>
+              <li>Customers stay with the company when a rep leaves</li>
+              <li>One bill for the whole team</li>
+            </ul>
+            <Link to="/signup?next=team" className="lp-btn lp-btn-big">Start a team</Link>
+          </div>
+        </div>
+        <div className="lp-teams">
+          <h3>Want a walkthrough for your team first?</h3>
+          <p>Leave your details, and Troy will get in touch to show your managers how it works.</p>
+          <TeamsWaitlist />
+        </div>
       </section>
 
       <section className="lp-help">
@@ -320,14 +365,14 @@ export default function Landing() {
 
       <section className="lp-faq">
         <h2>Questions</h2>
-        {FAQ.map(([q, a]) => (
+        {faq(cur).map(([q, a]) => (
           <details key={q}><summary>{q}</summary><p>{a}</p></details>
         ))}
       </section>
 
       <section className="lp-final">
         <h2>Plan. Visit. Grow.</h2>
-        <p>Start using GoMichi today, for ${PRICE} a month.</p>
+        <p>Start using GoMichi today: Solo is {solo} a month, Team is {team} per person.</p>
         <Link to="/signup" className="lp-btn lp-btn-big">Start now</Link>
         <p className="lp-small"><Link to="/login">Already have an account? Sign in</Link></p>
       </section>

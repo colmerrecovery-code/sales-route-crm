@@ -40,7 +40,11 @@ export default function AccountSheet({ user, onClose, onSignOut }) {
       <ThemePicker />
       <div style={{ height: 16 }} />
       <div className="list">
+        {user.team_id && (user.team_role === 'owner' || user.team_role === 'manager') && (
+          <Link className="btn primary block" to="/team" onClick={onClose}>Team dashboard</Link>
+        )}
         <Link className="btn block" to="/billing" onClick={onClose}>Plan &amp; billing</Link>
+        <Link className="btn block" to="/team" onClick={onClose}>{user.team_name ? `Team: ${user.team_name}` : 'Team plan'}</Link>
         <Link className="btn block" to="/phone" onClick={onClose}>Add GoMichi to your Home Screen</Link>
         <a className="btn block" href="/GoMichi-written-instructions.pdf" target="_blank" rel="noreferrer" onClick={onClose}>Written instructions (PDF)</a>
         <Link className="btn block" to="/billing#data" onClick={onClose}><IconDownload />Download your data</Link>

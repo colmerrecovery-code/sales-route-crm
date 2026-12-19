@@ -9,7 +9,7 @@ import { sendStepsOnRequest } from '../services/welcome.js';
 import { query } from '../config/db.js';
 
 /* Bump this whenever /legal/terms.html changes in a way people must agree to. */
-export const TERMS_VERSION = '2026-12-01';
+export const TERMS_VERSION = '2026-12-19';
 
 // "Keep me signed in on this device". Left out (as GoMichi's own scripts do), it means yes.
 const remember = z.boolean().optional();

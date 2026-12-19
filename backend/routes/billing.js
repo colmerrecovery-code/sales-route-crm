@@ -19,15 +19,21 @@ const appUrl = (req) => process.env.APP_URL || `${req.protocol}://${req.get('hos
 const hereUrl = (req) => `${req.protocol}://${req.get('host')}`;
 const autoTax = () => process.env.STRIPE_AUTOMATIC_TAX !== 'false';
 
+/* Access comes from the person's own Solo plan, or from the Team plan of the
+   team they belong to (u.team_status / u.team_comped, see ACCESS_SQL). */
 export function hasAccess(u) {
-  return !billingRequired() || !!u?.comped || PAYING.includes(u?.subscription_status);
+  return !billingRequired() || !!u?.comped || PAYING.includes(u?.subscription_status)
+    || !!u?.team_comped || PAYING.includes(u?.team_status);
 }
+export const ACCESS_SQL = `SELECT u.comped, u.subscription_status, t.comped AS team_comped, t.subscription_status AS team_status
+  FROM users u LEFT JOIN team_members m ON m.user_id = u.id LEFT JOIN teams t ON t.id = m.team_id WHERE u.id = $1`;
+export const CURRENCIES = ['cad', 'usd'];
 
 /* Put in front of the app's data routes: an account without access gets a
    402 the app turns into the "Subscribe" screen. */
 export async function requireActive(req, res, next) {
   if (!billingRequired()) return next();
-  const { rows } = await query('SELECT comped, subscription_status FROM users WHERE id=$1', [req.user.id]);
+  const { rows } = await query(ACCESS_SQL, [req.user.id]);
   if (hasAccess(rows[0])) return next();
   res.status(402).json({ error: 'Your GoMichi subscription is not active.', code: 'subscription_required' });
 }
@@ -36,13 +42,16 @@ const r = Router();
 
 r.get('/status', async (req, res) => {
   const { rows } = await query(
-    `SELECT comped, subscription_status, current_period_end, cancel_at_period_end, stripe_customer_id
-       FROM users WHERE id=$1`, [req.user.id]);
+    `SELECT u.comped, u.subscription_status, u.current_period_end, u.cancel_at_period_end, u.stripe_customer_id, u.currency,
+            t.comped AS team_comped, t.subscription_status AS team_status, t.name AS team_name
+       FROM users u LEFT JOIN team_members m ON m.user_id = u.id LEFT JOIN teams t ON t.id = m.team_id
+      WHERE u.id=$1`, [req.user.id]);
   const u = rows[0] || {};
   res.json({
     ready: stripeReady(), required: billingRequired(), has_access: hasAccess(u), comped: u.comped,
     status: u.subscription_status, current_period_end: u.current_period_end,
-    cancel_at_period_end: u.cancel_at_period_end, can_manage: !!u.stripe_customer_id,
+    cancel_at_period_end: u.cancel_at_period_end, can_manage: !!u.stripe_customer_id, currency: u.currency,
+    team_name: u.team_name, team_covers: !!u.team_comped || PAYING.includes(u.team_status),
   });
 });
 
@@ -60,9 +69,14 @@ r.post('/checkout', async (req, res) => {
   if (!stripeReady()) return res.status(503).json({ error: 'Subscriptions are not open yet.' });
   const customer = await customerFor(req.user.id);
   const trial = Number(process.env.STRIPE_TRIAL_DAYS || 0);
+  // CAD for Canadians, USD for US buyers: the same price in Stripe carries
+  // both (currency_options), and the buyer's choice picks one.
+  const currency = CURRENCIES.includes(req.body?.currency) ? req.body.currency : 'cad';
+  await query('UPDATE users SET currency=$2 WHERE id=$1', [req.user.id, currency]);
   const s = await stripe('POST', 'checkout/sessions', {
     mode: 'subscription',
     customer,
+    currency,
     client_reference_id: req.user.id,
     line_items: [{ price: process.env.STRIPE_PRICE_ID, quantity: 1 }],
     subscription_data: { metadata: { user_id: req.user.id }, ...(trial > 0 ? { trial_period_days: trial } : {}) },
@@ -92,6 +106,7 @@ r.post('/portal', async (req, res) => {
   res.json({ url: s.url });
 });
 
+export { PAYING, autoTax, hereUrl };
 export default r;
 
 /* Stripe calls this (no sign-in; trust comes from the signature). It needs
@@ -106,7 +121,7 @@ export async function webhook(req, res) {
   const base = appUrl(req);
   try {
     if (event.type === 'checkout.session.completed' && o.mode === 'subscription') {
-      if (o.client_reference_id && o.customer) {
+      if (o.client_reference_id && o.customer && !String(o.client_reference_id).startsWith('team:')) {
         await query('UPDATE users SET stripe_customer_id=$2 WHERE id=$1 AND stripe_customer_id IS NULL',
           [o.client_reference_id, o.customer]);
       }
@@ -130,6 +145,12 @@ async function saveSubscription(sub, base) {
   const ending = !!sub.cancel_at_period_end || !!sub.cancel_at;
   await query(
     `UPDATE users SET stripe_subscription_id=$2, subscription_status=$3,
+            current_period_end=to_timestamp($4), cancel_at_period_end=$5
+      WHERE stripe_customer_id=$1`,
+    [sub.customer, sub.id, sub.status, end || null, ending]);
+  // A Team plan's subscription belongs to the team, not to a person.
+  await query(
+    `UPDATE teams SET stripe_subscription_id=$2, subscription_status=$3,
             current_period_end=to_timestamp($4), cancel_at_period_end=$5
       WHERE stripe_customer_id=$1`,
     [sub.customer, sub.id, sub.status, end || null, ending]);

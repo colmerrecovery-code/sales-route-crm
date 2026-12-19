@@ -5,6 +5,8 @@ import Layout from './components/Layout.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import Login from './pages/Login.jsx';
 import Landing from './pages/Landing.jsx';
+import Team from './pages/Team.jsx';
+import Join, { JoinSignedOut } from './pages/Join.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Customers from './pages/Customers.jsx';
 import Contacts from './pages/Contacts.jsx';
@@ -93,6 +95,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={home} />
         <Route path="/signup" element={<Login onLogin={setUser} initialMode="register" />} />
+        <Route path="/join" element={<JoinSignedOut onLogin={setUser} />} />
         <Route path="*" element={<Login onLogin={setUser} />} />
       </Routes>
     );
@@ -102,6 +105,10 @@ export default function App() {
   /* No active subscription (and not a free account): the plan page is the
      only page, with a big Subscribe button and a way to sign out. */
   if (user.billing_required && !user.has_access) {
+    /* Still reachable without a plan: accepting a team invitation (the team
+       pays), and a team owner's Team page (to start the team's plan). */
+    if (location.pathname === '/join') return <div className="login"><Join user={user} onUserChange={setUser} onSignOut={signOut} /></div>;
+    if (location.pathname === '/team' && user.team_role === 'owner') return <div className="login gate-team"><Team user={user} onUserChange={setUser} /></div>;
     return <Billing user={user} onUserChange={setUser} onSignOut={signOut} gate />;
   }
   /* Driving Mode fills the whole screen: no menus to tap while moving. */
@@ -125,6 +132,10 @@ export default function App() {
         <Route path="/billing" element={<Billing user={user} onUserChange={setUser} />} />
         <Route path="/assessments/:id" element={<AssessmentRoute />} />
         <Route path="/phone" element={<Phone user={user} onUserChange={setUser} />} />
+        <Route path="/team" element={<Team user={user} onUserChange={setUser} />} />
+        <Route path="/join" element={<Join user={user} onUserChange={setUser} onSignOut={signOut} />} />
+        {/* Just created an account from the sales page's "Start a team" button. */}
+        <Route path="/signup" element={<Navigate to={new URLSearchParams(location.search).get('next') === 'team' ? '/team' : '/'} replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       </ErrorBoundary>

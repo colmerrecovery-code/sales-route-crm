@@ -71,7 +71,7 @@ r.post('/', rateLimit, validate(schema), async (req, res) => {
      !!b.updates_ok, b.answers || {}, b.results || {}]);
 
   const who = [b.name, b.company, b.role].filter(Boolean).join(', ') || 'No name given';
-  const what = b.kind === 'teams' ? 'joined the team accounts waiting list' : 'used the hours-saved calculator';
+  const what = b.kind === 'teams' ? 'asked for a Team plan walkthrough' : 'used the hours-saved calculator';
   sendMail({
     to: process.env.LEADS_EMAIL || 'accounts@colmercorp.com',
     subject: `New GoMichi lead: ${b.email}`,

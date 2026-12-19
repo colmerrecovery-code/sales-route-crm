@@ -18,10 +18,10 @@ const resetToken = () => {
 
 /* Four screens in one card: sign in, create an account, "forgot password"
    (asks for an email) and "set a new password" (opened from the emailed link). */
-export default function Login({ onLogin, initialMode }) {
+export default function Login({ onLogin, initialMode, banner, initialEmail }) {
   const [token] = useState(resetToken);
   const [mode, setMode] = useState(token ? 'reset' : (initialMode || 'login'));
-  const [form, setForm] = useState({ email: '', password: '', full_name: '', accept: false, remember: true });
+  const [form, setForm] = useState({ email: initialEmail || '', password: '', full_name: '', accept: false, remember: true });
   const [error, setError] = useState(null);
   const [note, setNote] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -71,6 +71,7 @@ export default function Login({ onLogin, initialMode }) {
         <Lockup />
         <h1>{title}</h1>
         <p className="muted" style={{ marginTop: 0 }}>{intro}</p>
+        {banner}
         {/* Opened from the welcome email inside Gmail or the Google app: those
             can't add GoMichi to the Home Screen, so say so before they sign in. */}
         {window.location.pathname === '/phone' && inAppBrowser() && (

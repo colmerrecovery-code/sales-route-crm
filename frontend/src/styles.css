@@ -598,3 +598,31 @@ html[data-theme="light"] .logo-on-dark { display: none !important; }
 .mil-vehicles .exp-open { border-bottom: 1px solid var(--line); padding: 12px 4px; }
 .mil-tip { line-height: 1.35; }
 .gm-route { min-height: 52px; font-size: 16px; display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 10px; }
+
+/* ---------- Team plan ---------- */
+.team-tabs { display: flex; gap: 0; margin: 0 0 16px; border: 1px solid var(--line); border-radius: var(--r-sm); overflow: hidden; }
+.team-tab { flex: 1; text-align: center; padding: 12px 6px; font-weight: 700; font-size: 15px; color: var(--muted); background: var(--card); border: 0; cursor: pointer; }
+.team-tab.on { background: var(--cyan); color: var(--ink-on-accent); }
+.team-stats { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.team-people { display: grid; gap: 12px; }
+.team-person { text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; color: inherit; cursor: pointer; font: inherit; }
+.team-person:hover { border-color: var(--cyan); }
+.team-person-head { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.team-nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 12px; margin-bottom: 8px; }
+.team-num .num { font-size: 18px; }
+.team-num .bad { color: var(--red); }
+.team-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.team-row-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.team-row-actions select, .team-invite select { min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--text); padding: 0 10px; font-size: 16px; }
+.team-invite { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.team-invite input { flex: 1 1 220px; min-height: 48px; font-size: 16px; }
+.team-list { padding-left: 20px; line-height: 1.6; }
+.team-list li { margin: 4px 0; }
+.team-touch { display: block; }
+.team-page h3 { margin: 18px 0 8px; font-size: 16px; }
+@media (max-width: 640px) {
+  .team-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .team-row { flex-direction: column; align-items: stretch; }
+  .team-row-actions { justify-content: flex-start; }
+  .team-tab { font-size: 14px; padding: 12px 2px; }
+}

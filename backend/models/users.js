@@ -12,13 +12,16 @@ export async function create({ email, password_hash, full_name }) {
 }
 export async function me(id) {
   const { rows } = await query(
-    `SELECT id, email, full_name, home_address,
+    `SELECT u.id, u.email, u.full_name, u.home_address,
             ST_Y(home_location::geometry) AS home_lat, ST_X(home_location::geometry) AS home_lng,
             touch_days_tier1, touch_days_tier2, touch_days_tier3, touch_days_tier4,
-            comped, subscription_status, current_period_end, cancel_at_period_end,
-            (phone_tip_dismissed_at IS NOT NULL) AS phone_tip_dismissed,
-            drive_terms_accepted_at
-       FROM users WHERE id=$1`, [id]);
+            u.comped, u.subscription_status, u.current_period_end, u.cancel_at_period_end,
+            (u.phone_tip_dismissed_at IS NOT NULL) AS phone_tip_dismissed,
+            u.drive_terms_accepted_at, u.currency,
+            m.team_id, m.role AS team_role, t.name AS team_name,
+            t.comped AS team_comped, t.subscription_status AS team_status
+       FROM users u LEFT JOIN team_members m ON m.user_id = u.id LEFT JOIN teams t ON t.id = m.team_id
+      WHERE u.id=$1`, [id]);
   const u = rows[0];
   if (!u) return null;
   // Whether this account may use the app, worked out the same way the server

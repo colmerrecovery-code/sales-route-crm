@@ -368,6 +368,7 @@ export default function Mileage() {
                   <div className="exp-ticks">
                     <label className="check-row"><input type="checkbox" checked={!!x.submitted_at} onChange={() => tick(x, 'submitted')} /><span>Submitted</span></label>
                     <label className={`check-row${x.submitted_at ? '' : ' off'}`}><input type="checkbox" checked={!!x.paid_at} disabled={!x.submitted_at} onChange={() => tick(x, 'paid')} /><span>Paid</span></label>
+                    {x.approved_at && !x.paid_at && <span className="small good">&#10003; Approved by your manager</span>}
                   </div>
                 </div>
               ))}
