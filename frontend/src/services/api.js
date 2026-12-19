@@ -114,6 +114,7 @@ export const api = {
   signOutEverywhere: () => request('POST', '/auth/signout-all'),
   changePassword: (current_password, new_password) => request('PUT', '/auth/me/password', { current_password, new_password }),
   forgotPassword: (email) => request('POST', '/auth/forgot', { email }),
+  sendLead: (lead) => request('POST', '/leads', lead),
   resetPassword: (token, new_password) => request('POST', '/auth/reset', { token, new_password }),
   billingStatus: () => request('GET', '/billing/status'),
   expenses: (from, to) => request('GET', `/expenses${qs({ from, to })}`),

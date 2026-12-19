@@ -18,9 +18,9 @@ const resetToken = () => {
 
 /* Four screens in one card: sign in, create an account, "forgot password"
    (asks for an email) and "set a new password" (opened from the emailed link). */
-export default function Login({ onLogin }) {
+export default function Login({ onLogin, initialMode }) {
   const [token] = useState(resetToken);
-  const [mode, setMode] = useState(token ? 'reset' : 'login');
+  const [mode, setMode] = useState(token ? 'reset' : (initialMode || 'login'));
   const [form, setForm] = useState({ email: '', password: '', full_name: '', accept: false, remember: true });
   const [error, setError] = useState(null);
   const [note, setNote] = useState(null);
@@ -121,7 +121,7 @@ export default function Login({ onLogin }) {
           <a href="/GoMichi-written-instructions.pdf" target="_blank" rel="noreferrer" className="link" style={{ fontWeight: 600 }}>New to GoMichi? Download the written instructions (PDF)</a>
         </p>
         <p className="small muted" style={{ marginBottom: 0 }}>
-          <a href="/legal/terms" target="_blank" rel="noreferrer" className="link">Terms</a> · <a href="/legal/privacy" target="_blank" rel="noreferrer" className="link">Privacy</a>
+          <a href="/" className="link">About GoMichi</a> · <a href="/legal/terms" target="_blank" rel="noreferrer" className="link">Terms</a> · <a href="/legal/privacy" target="_blank" rel="noreferrer" className="link">Privacy</a>
         </p>
       </form>
     </div>

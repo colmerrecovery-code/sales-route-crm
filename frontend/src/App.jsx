@@ -4,6 +4,7 @@ import { api, auth, TOKEN_KEY } from './services/api.js';
 import Layout from './components/Layout.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import Login from './pages/Login.jsx';
+import Landing from './pages/Landing.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Customers from './pages/Customers.jsx';
 import Contacts from './pages/Contacts.jsx';
@@ -82,7 +83,20 @@ export default function App() {
   }, [navigate]);
 
   if (user === undefined) return null;
-  if (!user) return <Routes><Route path="*" element={<Login onLogin={setUser} />} /></Routes>;
+  /* Signed out: gomichi.app shows the sales page, except to the installed
+     app (it opens to sign in) and to a password-reset link (#reset=...). */
+  if (!user) {
+    const installed = window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone;
+    const home = installed || window.location.hash.startsWith('#reset=')
+      ? <Login onLogin={setUser} /> : <Landing />;
+    return (
+      <Routes>
+        <Route path="/" element={home} />
+        <Route path="/signup" element={<Login onLogin={setUser} initialMode="register" />} />
+        <Route path="*" element={<Login onLogin={setUser} />} />
+      </Routes>
+    );
+  }
 
   const signOut = () => { auth.clear(); setUser(null); };
   /* No active subscription (and not a free account): the plan page is the

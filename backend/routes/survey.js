@@ -19,7 +19,7 @@ import { validate } from '../middleware/validate.js';
 const OWNER_HASHES = ['20bc4f082c930113e0b90009671544fa396d66eeb2a369f3d6c59f1a849f49af'];
 const sha = (s) => crypto.createHash('sha256').update(String(s).trim().toLowerCase()).digest('hex');
 
-function isOwner(email) {
+export function isOwner(email) {
   const listed = (process.env.SURVEY_ADMIN_EMAILS || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
   if (listed.length) return listed.includes(String(email).toLowerCase());
   return OWNER_HASHES.includes(sha(email));

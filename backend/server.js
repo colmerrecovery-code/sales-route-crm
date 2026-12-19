@@ -14,6 +14,7 @@ import assessmentRoutes from './routes/assessments.js';
 import assessRoutes from './routes/assess.js';
 import exportRoutes from './routes/export.js';
 import surveyRoutes from './routes/survey.js';
+import leadRoutes from './routes/leads.js';
 import expenseRoutes from './routes/expenses.js';
 import mileageRoutes from './routes/mileage.js';
 import voiceRoutes from './routes/voice.js';
@@ -84,6 +85,8 @@ app.use('/api/assess', assessRoutes);
 app.use('/api/export', requireAuth, exportRoutes);
 // Public survey: submitting needs no account; reading the answers does.
 app.use('/api/survey', surveyRoutes);
+// Public sales page: the hours-saved calculator and the team accounts waiting list.
+app.use('/api/leads', leadRoutes);
 
 /* The survey pages are plain files, not part of the React app, so a salesperson
    opening the link never meets GoMichi's sign-in screen. Served before the
