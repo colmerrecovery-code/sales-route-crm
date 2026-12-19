@@ -7,6 +7,7 @@ import { isStandalone, phoneKind } from './Phone.jsx';
 import { findToday } from '../services/today.js';
 import { FollowUpRow, EmailWriter, WhenChips, emailTargetFor } from '../components/FollowUps.jsx';
 import { IconCheck, IconClock, IconFlame, IconMail, IconNav, IconPhone, IconRefresh, IconRoute } from '../components/Icons.jsx';
+import { DRIVING_MODE } from '../services/features.js';
 
 export default function Dashboard({ user, onSignOut, onUserChange }) {
   const [account, setAccount] = useState(false);
@@ -176,12 +177,14 @@ export default function Dashboard({ user, onSignOut, onUserChange }) {
             <h2>Today&rsquo;s route</h2>
             <Link className="link" to={`/trips/${todayRoute.trip.id}`}>Open the trip &rarr;</Link>
           </div>
+          {DRIVING_MODE && (<>
           {/* One tap before setting off: the big voice screen for the road. */}
           <Link className="btn primary block drive-start" to="/drive">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 10a7 7 0 0 0 14 0" /><path d="M12 17v4" /></svg>
             Start Driving Mode
           </Link>
-          <div className="small muted" style={{ marginTop: -6, marginBottom: 10 }}>
+          </>)}
+          <div className="small muted" style={{ marginTop: DRIVING_MODE ? -6 : 0, marginBottom: 10 }}>
             Day {todayRoute.day} of {todayRoute.trip.name} &middot;{' '}
             <b className={doneToday === dayStops.length ? 'good' : ''}>{doneToday} of {dayStops.length} visited</b>
             {kmToday ? ` \u00b7 ${fmtKm(kmToday)} \u00b7 ${fmtDur(secToday)} driving` : ''}

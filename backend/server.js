@@ -69,7 +69,8 @@ app.use('/api/contacts', requireAuth, requireActive, contactRoutes);
 app.use('/api/follow-ups', requireAuth, requireActive, followUpRoutes);
 app.use('/api/assessments', requireAuth, requireActive, assessmentRoutes);
 // Driving Mode's voice (Azure). Raw audio in, so it reads its own body.
-app.use('/api/voice', requireAuth, requireActive, voiceRoutes);
+// Hidden for now (Dec 19 2026): only served when DRIVING_MODE=on in Render.
+if (process.env.DRIVING_MODE === 'on') app.use('/api/voice', requireAuth, requireActive, voiceRoutes);
 // The customer's answer page: no account, the secret link is the key.
 app.use('/api/assess', assessRoutes);
 // Sign-in only, no subscription check: the Terms promise people can always

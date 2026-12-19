@@ -15,6 +15,7 @@ import AssessmentRoute from './pages/AssessmentRoute.jsx';
 import Phone from './pages/Phone.jsx';
 import Drive from './pages/Drive.jsx';
 import { autoDriveOn, snoozed, watchForDriving } from './services/autoDrive.js';
+import { DRIVING_MODE } from './services/features.js';
 
 /* Switches to Driving Mode when the phone is moving at driving speed, if the
    rep turned that on. Renders nothing. */
@@ -28,7 +29,7 @@ function DriveWatcher() {
     return () => window.removeEventListener('gm-auto-drive', changed);
   }, []);
   useEffect(() => {
-    if (!on || pathname === '/drive') return undefined;
+    if (!DRIVING_MODE || !on || pathname === '/drive') return undefined;
     return watchForDriving(() => {
       if (!snoozed() && document.visibilityState === 'visible') navigate('/drive?auto=1');
     });
@@ -89,6 +90,7 @@ export default function App() {
   }
   /* Driving Mode fills the whole screen: no menus to tap while moving. */
   if (location.pathname === '/drive') {
+    if (!DRIVING_MODE) return <Navigate to="/" replace />; // hidden for now (features.js)
     return <ErrorBoundary resetKey="drive"><Drive user={user} onUserChange={setUser} /></ErrorBoundary>;
   }
   return (
