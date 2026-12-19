@@ -109,7 +109,8 @@ export default function Layout({ user, onSignOut, onUserChange, children }) {
             ) : (
               <><br /><button onClick={() => setPw({ current: '', next: '', busy: false, msg: null })}>Change password</button>
                 <br /><NavLink to="/billing" style={{ color: 'var(--cyan)', fontSize: 12, fontWeight: 600, textDecoration: 'none' }}>Plan &amp; billing</NavLink>
-                <br /><Link to="/phone" className="plain" style={{ color: 'var(--cyan)', fontSize: 12, fontWeight: 600, textDecoration: 'none' }}>Add GoMichi to your phone</Link></>
+                <br /><Link to="/phone" className="plain" style={{ color: 'var(--cyan)', fontSize: 12, fontWeight: 600, textDecoration: 'none' }}>Add GoMichi to your phone</Link>
+                <br /><a href="/GoMichi-written-instructions.pdf" target="_blank" rel="noreferrer" className="plain" style={{ color: 'var(--cyan)', fontSize: 12, fontWeight: 600, textDecoration: 'none' }}>Written instructions (PDF)</a></>
             )}
             <ThemeSelect />
             <button onClick={onSignOut}>Sign out</button>

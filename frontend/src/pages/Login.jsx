@@ -117,6 +117,9 @@ export default function Login({ onLogin }) {
           {mode === 'register' && <>Already have an account? <a href="#" className="link" onClick={go('login')}>Sign in</a></>}
           {(mode === 'forgot' || mode === 'reset') && <a href="#" className="link" onClick={go('login')}>Back to sign in</a>}
         </p>
+        <p style={{ marginBottom: 0 }}>
+          <a href="/GoMichi-written-instructions.pdf" target="_blank" rel="noreferrer" className="link" style={{ fontWeight: 600 }}>New to GoMichi? Download the written instructions (PDF)</a>
+        </p>
         <p className="small muted" style={{ marginBottom: 0 }}>
           <a href="/legal/terms" target="_blank" rel="noreferrer" className="link">Terms</a> · <a href="/legal/privacy" target="_blank" rel="noreferrer" className="link">Privacy</a>
         </p>
