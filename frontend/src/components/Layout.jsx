@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { api, auth } from '../services/api.js';
-import { IconHome, IconPeople, IconContacts, IconMap, IconRoute, Lockup } from './Icons.jsx';
+import { IconHome, IconPeople, IconContacts, IconMap, IconRoute, IconReceipt, Lockup } from './Icons.jsx';
 import { ThemeSelect } from './ThemePicker.jsx';
 
 const links = [
   ['/', 'Today', IconHome], ['/customers', 'Customers', IconPeople], ['/contacts', 'Contacts', IconContacts],
-  ['/map', 'Map', IconMap], ['/trips', 'Road trips', IconRoute],
+  ['/map', 'Map', IconMap], ['/trips', 'Road trips', IconRoute], ['/expenses', 'Expenses', IconReceipt],
 ];
 
 /* For a lost phone or a laptop that's been sold: ends every sign-in to the

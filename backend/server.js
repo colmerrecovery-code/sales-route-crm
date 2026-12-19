@@ -14,6 +14,7 @@ import assessmentRoutes from './routes/assessments.js';
 import assessRoutes from './routes/assess.js';
 import exportRoutes from './routes/export.js';
 import surveyRoutes from './routes/survey.js';
+import expenseRoutes from './routes/expenses.js';
 import voiceRoutes from './routes/voice.js';
 import billingRoutes, { webhook as stripeWebhook, requireActive } from './routes/billing.js';
 import { fileURLToPath } from 'node:url';
@@ -53,6 +54,8 @@ app.post('/api/billing/webhook', express.raw({ type: 'application/json' }), stri
 // A whole address book arrives in one request; 10,000 contacts is a few MB.
 // Read here, the general 1 MB limit below sees the body already parsed.
 app.post('/api/contacts/import', express.json({ limit: '20mb' }));
+// Expenses read their own larger body (receipt photos), so they go before the 1 MB parser.
+app.use('/api/expenses', requireAuth, requireActive, expenseRoutes);
 app.use(express.json({ limit: '1mb' }));
 app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
 

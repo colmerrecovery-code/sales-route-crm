@@ -153,3 +153,36 @@ export async function driveAnswer({ rep, question, today }) {
   const text = (await ask({ system: DRIVE, content, max_tokens: 160, model: FAST() })).trim();
   return text.replace(/[*_#`>]/g, '').slice(0, 600);
 }
+
+/* ---------- Expenses: read a receipt photo ----------
+   The rep snaps a receipt; Claude reads what's printed on it and GoMichi fills
+   in the form for the rep to check. Only what a receipt can show: the rest
+   (category, purpose, who attended) is the rep's to add. */
+const RECEIPT = `You read a photo of a receipt for a sales rep's expense report in Canada.
+
+Reply with only a JSON object, no other text:
+{"date":"YYYY-MM-DD or null","vendor":"business name or null","location":"city and province, or street address, or null","subtotal":number or null,"tip":number or null,"taxes":[{"type":"HST|GST|PST|QST|Tax","amount":number}],"total":number or null,"currency":"CAD|USD|other code","category":"one of: Meals & entertainment, Fuel, Parking, Tolls, Hotel / lodging, Airfare, Car rental, Taxi / rideshare, Public transit, Office supplies, Phone & internet, Client gifts, Conference / trade show, Other","readable":true|false}
+
+Rules:
+- subtotal is the amount before tax and tip. If only items are listed, add them up.
+- tip is the gratuity written or printed on the receipt; null if none.
+- List each tax line separately with its printed name (HST, GST, PST, QST); use "Tax" if it isn't named.
+- total is the final amount paid, including tip.
+- Use only what is printed. Never guess numbers. Use null when something isn't there or can't be read.
+- readable is false if the photo isn't a receipt or is too blurry to read.`;
+
+export async function readReceipt({ data, media_type }) {
+  if (!aiReady()) throw new AiError('Receipt reading is not switched on yet.');
+  const text = await ask({
+    system: RECEIPT,
+    content: [
+      { type: 'image', source: { type: 'base64', media_type, data } },
+      { type: 'text', text: 'Read this receipt.' },
+    ],
+    max_tokens: 600,
+  });
+  const s = text.indexOf('{'), e = text.lastIndexOf('}');
+  if (s < 0 || e <= s) throw new AiError('The receipt couldn\u2019t be read. Please enter it by hand.');
+  try { return JSON.parse(text.slice(s, e + 1)); }
+  catch { throw new AiError('The receipt couldn\u2019t be read. Please enter it by hand.'); }
+}

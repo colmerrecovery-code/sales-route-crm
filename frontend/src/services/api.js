@@ -83,6 +83,25 @@ export async function downloadExport(kind) {
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
+/* A signed-in file from the API (a receipt photo, the expense report), as a
+   Blob. Like downloadExport: the sign-in can't ride on a plain link. */
+export async function fetchBlob(path) {
+  const res = await fetch(BASE + path, { headers: { Authorization: `Bearer ${auth.token()}` } });
+  if (!res.ok) {
+    if (res.status === 401) { auth.clear(); window.dispatchEvent(new Event('srcrm:unauthorized')); }
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.error || 'That didn\u2019t load. Please try again.');
+  }
+  return res.blob();
+}
+export async function downloadBlob(path, filename) {
+  const url = URL.createObjectURL(await fetchBlob(path));
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
 const qs = (o = {}) => { const p = new URLSearchParams(Object.entries(o).filter(([, v]) => v !== '' && v != null)); const s = p.toString(); return s ? `?${s}` : ''; };
 
 let cfgOnce = null;   // map settings don't change mid-session; fetch once
@@ -97,6 +116,14 @@ export const api = {
   forgotPassword: (email) => request('POST', '/auth/forgot', { email }),
   resetPassword: (token, new_password) => request('POST', '/auth/reset', { token, new_password }),
   billingStatus: () => request('GET', '/billing/status'),
+  expenses: (from, to) => request('GET', `/expenses${qs({ from, to })}`),
+  expenseOptions: () => request('GET', '/expenses/categories'),
+  createExpense: (d) => request('POST', '/expenses', d),
+  updateExpense: (id, d) => request('PATCH', `/expenses/${id}`, d),
+  deleteExpense: (id) => request('DELETE', `/expenses/${id}`),
+  setReceipt: (id, photo) => request('PUT', `/expenses/${id}/receipt`, photo),
+  deleteReceipt: (id) => request('DELETE', `/expenses/${id}/receipt`),
+  scanReceipt: (photo) => request('POST', '/expenses/scan', photo),
   voiceAsk: (text, today) => request('POST', '/voice/ask', { text, today }),
   startCheckout: () => request('POST', '/billing/checkout'),
   openBillingPortal: () => request('POST', '/billing/portal'),

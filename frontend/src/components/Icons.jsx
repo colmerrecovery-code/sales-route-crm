@@ -24,3 +24,4 @@ export const Lockup = ({ className = 'brand-lockup' }) => (<>
   <img src="/brand/gomichi-logo-reverse.svg" alt="GoMichi — Plan. Visit. Grow." className={`${className} logo-on-dark`} />
   <img src="/brand/gomichi-logo.svg" alt="" aria-hidden="true" className={`${className} logo-on-light`} />
 </>);
+export const IconReceipt = (p) => <I {...p}><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" /><path d="M9 8h6M9 12h6M9 16h3" /></I>;
