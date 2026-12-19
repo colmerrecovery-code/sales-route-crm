@@ -4,6 +4,7 @@ import { api, fmtKm, fmtDur, fmtTime, fmtDate, fmtClock, provinceParam } from '.
 import CrmMap from '../components/CrmMap.jsx';
 import { Code, Tier } from '../components/Badges.jsx';
 import { IconRefresh, IconNav, IconCheck, IconPlus, IconPhone } from '../components/Icons.jsx';
+import { navUrl, routeUrl } from '../services/nav.js';
 
 export default function TripBuilder({ user }) {
   const { id } = useParams();
@@ -466,6 +467,7 @@ export default function TripBuilder({ user }) {
                   <button className="btn sm" onClick={() => { setAddToDay(day); setPanel('add'); }}><IconPlus />Add stop</button>
                   <button className="btn sm" disabled={busy} onClick={() => recalcDay(day)}><IconRefresh />Recalculate</button>
                   <button className="btn sm" onClick={() => showDirections(day)}><IconNav />Directions</button>
+                  {routeUrl(stops) && <a className="btn sm primary" href={routeUrl(stops)} target="_blank" rel="noreferrer"><IconNav />Day in Google Maps</a>}
                 </div>
 
                 {/* Reads left to right the way the day is actually driven. */}
@@ -523,7 +525,7 @@ export default function TripBuilder({ user }) {
                     <div className="t">{fmtTime(s.planned_arrival) || <span className="small muted" title="Not scheduled — recalculate the day, or move it">no time</span>}</div>
                     <div className="actions">
                       <button className={`btn sm ${s.visited ? '' : 'good'}`} onClick={() => act(() => api.updateStop(id, s.id, { visited: !s.visited }))}><IconCheck />{s.visited ? 'Undo' : 'Visited'}</button>
-                      {s.lat != null && <a className="btn sm" href={`https://maps.apple.com/?daddr=${s.lat},${s.lng}`} target="_blank" rel="noreferrer"><IconNav />Go</a>}
+                      {s.lat != null && <a className="btn sm" href={navUrl(s.lat, s.lng)} target="_blank" rel="noreferrer"><IconNav />Go</a>}
                       {!s.planned_arrival && (
                         <button className="btn sm" disabled={busy} onClick={() => pushToDay(s, day + 1)}
                           title={`Move to ${dayDate(day + 1)} and reschedule that day`}>→ {dayDate(day + 1).split(',')[0]}</button>

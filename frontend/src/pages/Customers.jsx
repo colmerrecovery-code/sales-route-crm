@@ -6,6 +6,7 @@ import { IconPlus, IconPhone, IconNav, IconMail, IconChat } from '../components/
 import ContactForm, { blankContact } from '../components/ContactForm.jsx';
 import { EmailWriter, FollowUpSection } from '../components/FollowUps.jsx';
 import { AssessmentSection } from '../components/Assessments.jsx';
+import { navUrl } from '../services/nav.js';
 
 const blank = { name: '', address: '', city: '', postal_code: '', province: 'ON', country: 'Canada', phone: '', tier: 'tier2', temperature: 'warm', notes: '' };
 
@@ -248,7 +249,7 @@ function CompanyDetail({ company: c, onClose, onEdit, onChange }) {
     const people = c.clients.length ? ` The ${c.clients.length === 1 ? 'person who works' : `${c.clients.length} people who work`} there stay in your Contacts.` : '';
     if (confirm(`Delete ${c.name} and its visit history?${people}`)) { await api.deleteCompany(c.id); onClose(); onChange(null); }
   }
-  const mapsUrl = c.lat != null ? `https://maps.apple.com/?daddr=${c.lat},${c.lng}` : null;
+  const mapsUrl = c.lat != null ? navUrl(c.lat, c.lng) : null;
   const primary = c.clients.find((p) => p.is_primary) || c.clients[0];
   /* The email writer, for this customer: to its main contact with an email
      address, or the first person here who has one. */

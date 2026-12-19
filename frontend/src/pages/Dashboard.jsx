@@ -8,6 +8,7 @@ import { findToday } from '../services/today.js';
 import { FollowUpRow, EmailWriter, WhenChips, emailTargetFor } from '../components/FollowUps.jsx';
 import { IconCheck, IconClock, IconFlame, IconMail, IconNav, IconPhone, IconRefresh, IconRoute } from '../components/Icons.jsx';
 import { DRIVING_MODE } from '../services/features.js';
+import { navUrl, routeUrl, routeCount } from '../services/nav.js';
 
 export default function Dashboard({ user, onSignOut, onUserChange }) {
   const [account, setAccount] = useState(false);
@@ -190,6 +191,14 @@ export default function Dashboard({ user, onSignOut, onUserChange }) {
             {kmToday ? ` \u00b7 ${fmtKm(kmToday)} \u00b7 ${fmtDur(secToday)} driving` : ''}
           </div>
 
+          {routeUrl(dayStops) && (
+            <a className="btn primary block gm-route" href={routeUrl(dayStops)} target="_blank" rel="noreferrer">
+              <IconNav />Start today&rsquo;s route in Google Maps
+            </a>
+          )}
+          {routeCount(dayStops) > 0 && dayStops.filter((s) => !s.visited).length > 9 && (
+            <div className="small muted" style={{ marginBottom: 8 }}>Google Maps takes 9 stops at a time: it loads the next 9. Tap again after them for the rest.</div>
+          )}
           {nextStop ? (
             <div className="li-row" style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', borderLeft: '3px solid var(--cyan)', paddingLeft: 10 }}>
               <span className="pill cyan">{fmtTime(nextStop.planned_arrival) || 'no time'}</span>
@@ -200,7 +209,7 @@ export default function Dashboard({ user, onSignOut, onUserChange }) {
                 <div className="small muted">{[nextStop.address, nextStop.city].filter(Boolean).join(', ')}</div>
               </div>
               {nextStop.lat != null && (
-                <a className="btn sm" href={`https://maps.apple.com/?daddr=${nextStop.lat},${nextStop.lng}`}
+                <a className="btn sm" href={navUrl(nextStop.lat, nextStop.lng)}
                    target="_blank" rel="noreferrer"><IconNav />Go</a>
               )}
               <button className="btn sm good" disabled={busyStop === nextStop.id} onClick={() => markVisited(nextStop)}>
