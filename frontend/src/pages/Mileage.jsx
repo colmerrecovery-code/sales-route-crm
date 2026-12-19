@@ -78,6 +78,7 @@ function Reading({ label, value, onChange, hint }) {
           {busy ? 'Reading…' : '📷 Photo'}
         </button>
       </div>
+      <div className="small muted mil-tip">📷 Tip: zoom in so the photo shows only the <b>ODO</b> number, not the trip meter or km to empty.</div>
       {hint && !note && <div className="small muted">{hint}</div>}
       {note && <p className={`exp-note ${note.kind}`}>{note.text}</p>}
     </div>

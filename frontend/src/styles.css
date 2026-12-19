@@ -596,3 +596,4 @@ html[data-theme="light"] .logo-on-dark { display: none !important; }
 .mil-totals > div span:last-child:not(:first-child) { margin-top: 2px; }
 .mil-vehicles { display: grid; gap: 4px; margin-top: 14px; }
 .mil-vehicles .exp-open { border-bottom: 1px solid var(--line); padding: 12px 4px; }
+.mil-tip { line-height: 1.35; }
