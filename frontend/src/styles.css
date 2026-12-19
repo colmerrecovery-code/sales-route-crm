@@ -578,3 +578,21 @@ html[data-theme="light"] .logo-on-dark { display: none !important; }
 .exp-sum span { color: var(--muted); font-size: 13px; }
 .exp-sum b { font-size: 22px; }
 @media (min-width: 900px) { .exp-actions { grid-template-columns: 1fr 1fr; } .exp-grid { grid-template-columns: 1fr 1fr; } }
+
+/* On the road: Expenses | Mileage switch, and the mileage screen (Dec 19 2026). */
+.otr-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin: 0 0 14px; border: 1px solid var(--line); border-radius: var(--r-sm); overflow: hidden; }
+.otr-tab { text-align: center; padding: 12px 8px; font-weight: 700; font-size: 16px; color: var(--muted); text-decoration: none; background: var(--card); }
+.otr-tab.on { background: var(--cyan); color: var(--ink-on-accent); }
+.mil-reading { display: grid; gap: 6px; }
+.mil-reading > label { font-weight: 600; }
+.mil-reading-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.mil-reading-row input { font-size: 20px; font-variant-numeric: tabular-nums; }
+.mil-reading-row .btn { min-height: 48px; white-space: nowrap; }
+.mil-sum { display: grid; grid-template-columns: 1fr 110px 1fr; gap: 10px; align-items: end; text-align: center; padding: 12px; }
+.mil-sum > div { display: flex; flex-direction: column; gap: 2px; }
+.mil-sum b { font-size: 18px; }
+.mil-sum input { text-align: center; }
+.mil-totals { margin-bottom: 14px; padding: 14px; }
+.mil-totals > div span:last-child:not(:first-child) { margin-top: 2px; }
+.mil-vehicles { display: grid; gap: 4px; margin-top: 14px; }
+.mil-vehicles .exp-open { border-bottom: 1px solid var(--line); padding: 12px 4px; }

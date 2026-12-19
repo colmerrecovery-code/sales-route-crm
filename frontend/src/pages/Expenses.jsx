@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { api, fetchBlob, downloadBlob, localDay, fmtDate } from '../services/api.js';
 import { Drawer } from '../components/Badges.jsx';
 import { IconPlus, IconDownload, IconReceipt } from '../components/Icons.jsx';
+import { OnTheRoadTabs } from './Mileage.jsx';
 
 /* Expenses on the road (Dec 19 2026, Troy's design).
    Snap a receipt or type it in. Cost, tip and tax stay separate for
@@ -313,6 +314,7 @@ export default function Expenses() {
     <div className="page exp-page">
       <div className="eyebrow">On the road</div>
       <h1>Expenses</h1>
+      <OnTheRoadTabs active="expenses" />
 
       <div className="exp-actions">
         <input ref={snap} type="file" accept="image/*" capture="environment" hidden

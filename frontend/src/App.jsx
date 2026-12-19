@@ -15,6 +15,7 @@ import AssessmentRoute from './pages/AssessmentRoute.jsx';
 import Phone from './pages/Phone.jsx';
 import Drive from './pages/Drive.jsx';
 import Expenses from './pages/Expenses.jsx';
+import Mileage from './pages/Mileage.jsx';
 import { autoDriveOn, snoozed, watchForDriving } from './services/autoDrive.js';
 import { DRIVING_MODE } from './services/features.js';
 
@@ -105,6 +106,7 @@ export default function App() {
         <Route path="/map" element={<MapView />} />
         <Route path="/trips" element={<Trips />} />
         <Route path="/expenses" element={<Expenses />} />
+        <Route path="/mileage" element={<Mileage />} />
         <Route path="/trips/:id" element={<TripBuilder user={user} />} />
         <Route path="/billing" element={<Billing user={user} onUserChange={setUser} />} />
         <Route path="/assessments/:id" element={<AssessmentRoute />} />

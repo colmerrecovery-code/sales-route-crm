@@ -186,3 +186,29 @@ export async function readReceipt({ data, media_type }) {
   try { return JSON.parse(text.slice(s, e + 1)); }
   catch { throw new AiError('The receipt couldn\u2019t be read. Please enter it by hand.'); }
 }
+
+/* ---------- Mileage: read the odometer from a photo of the dashboard ---------- */
+const ODOMETER = `You read a photo of a car's instrument cluster for a sales rep's mileage log in Canada.
+
+Find the ODOMETER: the total distance the vehicle has ever travelled. It is usually the largest whole number, often 5 or 6 digits, sometimes labelled ODO.
+Do not use the trip meter (TRIP, TRIP A, TRIP B, often with a decimal), the speed, the fuel range ("range", "DTE", "km to empty"), the outside temperature or the clock.
+
+Reply with only a JSON object, no other text:
+{"readable": true or false, "odometer": whole number or null, "unit": "km" or "mi", "confidence": "high" or "low"}
+If you can't see an odometer clearly, use readable false and odometer null. Never guess digits you can't see.`;
+
+export async function readOdometer({ data, media_type }) {
+  if (!aiReady()) throw new AiError('Reading the odometer is not switched on yet. Please type it in.');
+  const text = await ask({
+    system: ODOMETER,
+    content: [
+      { type: 'image', source: { type: 'base64', media_type, data } },
+      { type: 'text', text: 'What does the odometer read?' },
+    ],
+    max_tokens: 200,
+  });
+  const s = text.indexOf('{'), e = text.lastIndexOf('}');
+  if (s < 0 || e <= s) throw new AiError('The odometer couldn\u2019t be read. Please type it in.');
+  try { return JSON.parse(text.slice(s, e + 1)); }
+  catch { throw new AiError('The odometer couldn\u2019t be read. Please type it in.'); }
+}
