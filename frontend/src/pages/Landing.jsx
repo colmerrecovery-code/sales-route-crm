@@ -116,7 +116,7 @@ const faq = (cur) => [
   ['My company won\u2019t pay for it. Can I get it myself?', 'Yes. Many reps pay for GoMichi themselves, because it saves them hours every week and helps them close more. Your customers and contacts are private to you.'],
   ['Who can see my customers?', 'On Solo, only you. On a Team plan, your team\u2019s owner and managers can see the team\u2019s work, and the customers belong to the company.'],
   ['Can I get my data out?', 'Yes, any time, even after you cancel. Download your contacts, customers, history and trips as spreadsheet files.'],
-  ['Is there help if I get stuck?', 'Yes: a 5-minute how-to video, written instructions you can download, and email support at accounts@colmercorp.com.'],
+  ['Is there help if I get stuck?', 'Yes: a short how-to video, written instructions you can download, and email support at accounts@colmercorp.com.'],
 ];
 
 /* ---------- Hours-saved calculator ---------- */
