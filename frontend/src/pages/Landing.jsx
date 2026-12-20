@@ -245,8 +245,9 @@ function TeamsWaitlist() {
   );
 }
 
-export default function Landing() {
-  const [cur, setCurState] = useState(guessCurrency);
+/* gomichi.app/us and gomichi.app/ca (for ads and posts) fix the currency. */
+export default function Landing({ currency }) {
+  const [cur, setCurState] = useState(() => { if (currency) saveCurrency(currency); return currency || guessCurrency(); });
   const setCur = (c) => { setCurState(c); saveCurrency(c); };
   const solo = priceLabel(PRICES.solo, cur), team = priceLabel(PRICES.team, cur);
   return (

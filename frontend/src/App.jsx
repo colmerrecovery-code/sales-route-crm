@@ -94,6 +94,8 @@ export default function App() {
     return (
       <Routes>
         <Route path="/" element={home} />
+        <Route path="/us" element={<Landing currency="usd" />} />
+        <Route path="/ca" element={<Landing currency="cad" />} />
         <Route path="/signup" element={<Login onLogin={setUser} initialMode="register" />} />
         <Route path="/join" element={<JoinSignedOut onLogin={setUser} />} />
         <Route path="*" element={<Login onLogin={setUser} />} />
