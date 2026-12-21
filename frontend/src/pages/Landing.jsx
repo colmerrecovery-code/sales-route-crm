@@ -262,10 +262,10 @@ export default function Landing({ currency }) {
           <h1>The app that plans your day on the road, so you can sell more.</h1>
           <p>Routes, follow-ups, receipts and mileage, all on your phone. Built by a sales rep with 30 years on the road, for everyone who makes a living driving from one customer to the next.</p>
           <div className="lp-ctas">
-            <Link to="/signup" className="lp-btn lp-btn-big">Start now: {solo} a month</Link>
+            <Link to="/signup" className="lp-btn lp-btn-big">Try it free: beta testers wanted</Link>
             <a href="#savings" className="lp-btn lp-btn-ghost">How many hours will I save?</a>
           </div>
-          <p className="lp-small">Cancel any time. Works on any phone, no app store needed.</p>
+          <p className="lp-small">Free during the beta. No credit card needed. Works on any phone, no app store needed.</p>
         </div>
         <img className="lp-hero-shot" src="/landing/today.jpg" alt="The GoMichi Today page on a phone" />
       </section>
@@ -311,7 +311,7 @@ export default function Landing({ currency }) {
       <section className="lp-self">
         <h2>Your company won&rsquo;t pay for it? Get it for yourself.</h2>
         <p>GoMichi Solo is {solo} a month, less than a tank of gas. If it helps you close one more deal a month, it&rsquo;s paid for itself, and the extra commission is yours. Your customers, contacts and notes stay private to you.</p>
-        <Link to="/signup" className="lp-btn lp-btn-big">Start now</Link>
+        <Link to="/signup" className="lp-btn lp-btn-big">Try it free during the beta</Link>
       </section>
 
       <section className="lp-plans" id="plans">
@@ -333,7 +333,7 @@ export default function Landing({ currency }) {
               <li>Mileage log from your odometer</li>
               <li>Your private customers and contacts</li>
             </ul>
-            <Link to="/signup" className="lp-btn lp-btn-big">Start Solo</Link>
+            <Link to="/signup" className="lp-btn lp-btn-big">Try Solo free during the beta</Link>
           </div>
           <div className="lp-plan lp-plan-team">
             <div className="lp-plan-tag">For businesses</div>
@@ -373,8 +373,8 @@ export default function Landing({ currency }) {
 
       <section className="lp-final">
         <h2>Plan. Visit. Grow.</h2>
-        <p>Start using GoMichi today: Solo is {solo} a month, Team is {team} per person.</p>
-        <Link to="/signup" className="lp-btn lp-btn-big">Start now</Link>
+        <p>GoMichi is free during the beta, no credit card needed. After that, Solo is {solo} a month and Team is {team} per person.</p>
+        <Link to="/signup" className="lp-btn lp-btn-big">Try it free</Link>
         <p className="lp-small"><Link to="/login">Already have an account? Sign in</Link></p>
       </section>
 
