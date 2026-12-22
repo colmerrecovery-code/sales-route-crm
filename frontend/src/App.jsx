@@ -6,6 +6,8 @@ import ErrorBoundary from './components/ErrorBoundary.jsx';
 import Login from './pages/Login.jsx';
 import Landing from './pages/Landing.jsx';
 import Team from './pages/Team.jsx';
+import BetaFeedback from './pages/BetaFeedback.jsx';
+import BetaAdmin from './pages/BetaAdmin.jsx';
 import Join, { JoinSignedOut } from './pages/Join.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Customers from './pages/Customers.jsx';
@@ -110,7 +112,10 @@ export default function App() {
     /* Still reachable without a plan: accepting a team invitation (the team
        pays), and a team owner's Team page (to start the team's plan). */
     if (location.pathname === '/join') return <div className="login"><Join user={user} onUserChange={setUser} onSignOut={signOut} /></div>;
-    if (location.pathname === '/team' && user.team_role === 'owner') return <div className="login gate-team"><Team user={user} onUserChange={setUser} /></div>;
+    /* Team owners can start their team plan; someone on no team can ask for a team test. */
+    if (location.pathname === '/team' && (user.team_role === 'owner' || !user.team_role)) return <div className="login gate-team"><Team user={user} onUserChange={setUser} /></div>;
+    /* A beta tester whose free test is over: the survey unlocks the free months. */
+    if (location.pathname === '/beta/feedback') return <BetaFeedback user={user} gate onSignOut={signOut} />;
     return <Billing user={user} onUserChange={setUser} onSignOut={signOut} gate />;
   }
   /* Driving Mode fills the whole screen: no menus to tap while moving. */
@@ -135,6 +140,8 @@ export default function App() {
         <Route path="/assessments/:id" element={<AssessmentRoute />} />
         <Route path="/phone" element={<Phone user={user} onUserChange={setUser} />} />
         <Route path="/team" element={<Team user={user} onUserChange={setUser} />} />
+        <Route path="/beta/feedback" element={<BetaFeedback user={user} />} />
+        <Route path="/admin/beta" element={<BetaAdmin />} />
         <Route path="/join" element={<Join user={user} onUserChange={setUser} onSignOut={signOut} />} />
         {/* Just created an account from the sales page's "Start a team" button. */}
         <Route path="/signup" element={<Navigate to={new URLSearchParams(location.search).get('next') === 'team' ? '/team' : '/'} replace />} />

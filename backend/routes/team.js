@@ -18,6 +18,7 @@ import { validate } from '../middleware/validate.js';
 import { sendMail } from '../services/mail.js';
 import { stripe, stripeReady } from '../services/stripe.js';
 import { PAYING, CURRENCIES, autoTax, hereUrl, billingRequired } from './billing.js';
+import { teamApproval, troyEmail, freeMonthsEnd, FREE_MONTHS, DAYS } from '../services/beta.js';
 
 export const MIN_SEATS = 3;
 const teamReady = () => stripeReady() && !!process.env.STRIPE_TEAM_PRICE_ID;
@@ -29,7 +30,7 @@ const isDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 /* Who the caller is on their team, or null. */
 async function membership(userId) {
   const { rows } = await query(
-    `SELECT m.team_id, m.role, m.joined_at, t.name, t.currency, t.seats, t.comped,
+    `SELECT m.team_id, m.role, m.joined_at, t.name, t.currency, t.seats, t.comped, t.beta_ends_at,
             t.subscription_status, t.current_period_end, t.cancel_at_period_end, t.stripe_customer_id
        FROM team_members m JOIN teams t ON t.id = m.team_id WHERE m.user_id = $1`, [userId]);
   return rows[0] || null;
@@ -90,7 +91,12 @@ const r = Router();
 
 r.get('/', async (req, res) => {
   const m = await membership(req.user.id);
-  if (!m) return res.json({ team: null, team_ready: teamReady(), min_seats: MIN_SEATS });
+  if (!m) {
+    // During the beta a team starts with a request that Troy approves after a call.
+    const { rows: [q] } = await query(
+      `SELECT id, company, status, created_at FROM team_requests WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1`, [req.user.id]);
+    return res.json({ team: null, team_ready: teamReady(), min_seats: MIN_SEATS, approval: teamApproval(), request: q || null });
+  }
   const { rows: members } = await query(
     `SELECT u.id, u.full_name, u.email, m.role, m.joined_at
        FROM team_members m JOIN users u ON u.id = m.user_id
@@ -103,11 +109,14 @@ r.get('/', async (req, res) => {
     team: {
       id: m.team_id, name: m.name, currency: m.currency, seats: m.seats,
       paid: !!m.comped || PAYING.includes(m.subscription_status), comped: m.comped,
+      beta_ends_at: m.beta_ends_at, beta_active: !!(m.beta_ends_at && new Date(m.beta_ends_at) > new Date()),
       status: m.subscription_status, current_period_end: m.current_period_end,
       cancel_at_period_end: m.cancel_at_period_end, can_manage: !!m.stripe_customer_id,
     },
     role: m.role, me: req.user.id, members, invites, team_ready: teamReady(), min_seats: MIN_SEATS,
     billing_required: billingRequired(),
+    feedback_done: !!(await query('SELECT 1 FROM beta_feedback WHERE user_id=$1 AND consent', [req.user.id])).rows[0],
+    free_months: FREE_MONTHS,
   });
 });
 
@@ -116,12 +125,44 @@ r.post('/', validate(z.object({
   currency: z.enum(['cad', 'usd']).optional(),
 })), async (req, res) => {
   if (await membership(req.user.id)) return fail(res, 409, 'You are already on a team.');
+  if (teamApproval()) return fail(res, 403, 'During the beta, teams start with a quick call. Send a request and Troy will phone you.');
   await withTransaction(async (db) => {
     const { rows: [t] } = await db.query(
       'INSERT INTO teams (name, created_by, currency) VALUES ($1,$2,$3) RETURNING id',
       [req.body.name, req.user.id, req.body.currency || 'cad']);
     await db.query(`INSERT INTO team_members (user_id, team_id, role) VALUES ($1,$2,'owner')`, [req.user.id, t.id]);
   });
+  res.status(201).json({ ok: true });
+});
+
+/* "We'd like to test the Team plan": saved for Troy, who phones the owner or
+   manager to check the team fits the beta (3 to 5 people on the road), then
+   approves it from gomichi.app/admin/beta. */
+r.post('/requests', validate(z.object({
+  company: z.string().trim().min(2, 'Type your company name').max(120),
+  contact_name: z.string().trim().min(2, 'Type your name').max(80),
+  contact_role: z.enum(['owner', 'manager']),
+  phone: z.string().trim().min(7, 'Type a phone number Troy can call').max(40),
+  team_size: z.number().int().min(1).max(500),
+  currency: z.enum(['cad', 'usd']).optional(),
+  notes: z.string().trim().max(1000).optional().default(''),
+})), async (req, res) => {
+  if (await membership(req.user.id)) return fail(res, 409, 'You are already on a team.');
+  const { rows: [open] } = await query(`SELECT 1 FROM team_requests WHERE user_id=$1 AND status='pending'`, [req.user.id]);
+  if (open) return fail(res, 409, 'Your request is already with Troy. He will call you soon.');
+  const b = req.body;
+  await query(
+    `INSERT INTO team_requests (user_id, company, contact_name, contact_role, phone, team_size, currency, notes)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+    [req.user.id, b.company, b.contact_name, b.contact_role, b.phone, b.team_size, b.currency || 'cad', b.notes]);
+  sendMail({
+    to: troyEmail(),
+    subject: `Team test request: ${b.company} (${b.team_size} people)`,
+    text: `A business wants to test the GoMichi Team plan.\n\n`
+      + `Company: ${b.company}\nContact: ${b.contact_name} (${b.contact_role})\nPhone: ${b.phone}\nEmail: ${req.user.email}\n`
+      + `People on the road: ${b.team_size}\nNotes: ${b.notes || '-'}\n\n`
+      + `Call them to check they fit the beta (3 to 5 people on the road), then approve or decline here:\n${appUrl(req)}/admin/beta`,
+  }).catch(() => {});
   res.status(201).json({ ok: true });
 });
 
@@ -384,6 +425,14 @@ r.post('/billing/checkout', validate(z.object({ currency: z.enum(['cad', 'usd'])
   const m = await membership(req.user.id);
   if (m?.role !== 'owner') return fail(res, 403, 'Only the owner pays for the team.');
   if (!teamReady()) return fail(res, 503, 'Team subscriptions are not open yet.');
+  /* A beta team's thank-you: the first 3 months free, once the owner has
+     filled in the feedback survey (gomichi.app/beta/feedback). */
+  let thanks = null;
+  if (m.beta_ends_at) {
+    const { rows: [f] } = await query('SELECT consent FROM beta_feedback WHERE user_id=$1', [req.user.id]);
+    if (!f?.consent) return res.status(409).json({ error: 'Please fill in the feedback survey first.', code: 'feedback_required' });
+    thanks = freeMonthsEnd();
+  }
   const currency = CURRENCIES.includes(req.body?.currency) ? req.body.currency : m.currency;
   await query('UPDATE teams SET currency=$2 WHERE id=$1', [m.team_id, currency]);
   const seats = Math.max(MIN_SEATS, await memberCount(m.team_id));
@@ -393,15 +442,16 @@ r.post('/billing/checkout', validate(z.object({ currency: z.enum(['cad', 'usd'])
     currency,
     client_reference_id: `team:${m.team_id}`,
     line_items: [{ price: process.env.STRIPE_TEAM_PRICE_ID, quantity: seats }],
-    subscription_data: { metadata: { team_id: m.team_id } },
-    allow_promotion_codes: true,
+    subscription_data: { metadata: { team_id: m.team_id, ...(thanks ? { offer: 'beta_thank_you' } : {}) }, ...(thanks ? { trial_end: thanks } : {}) },
+    ...(thanks ? { payment_method_collection: 'always' } : { allow_promotion_codes: true }),
     ...(autoTax() ? {
       automatic_tax: { enabled: true },
       customer_update: { address: 'auto', name: 'auto' },
       tax_id_collection: { enabled: true },
     } : {}),
     custom_text: {
-      submit: { message: `GoMichi Team renews every month for each person on your team (${MIN_SEATS} minimum). Adding or removing people adjusts the next bill. Cancel any time; paid months are not refunded. See gomichi.app/legal/terms.` },
+      submit: { message: (thanks ? `Thank you for testing GoMichi! Your team's first ${FREE_MONTHS} months are free. Then ` : '')
+        + `GoMichi Team renews every month for each person on your team (${MIN_SEATS} minimum). Adding or removing people adjusts the next bill. Cancel any time; paid months are not refunded. See gomichi.app/legal/terms.` },
     },
     success_url: `${hereUrl(req)}/team?paid=1`,
     cancel_url: `${hereUrl(req)}/team`,

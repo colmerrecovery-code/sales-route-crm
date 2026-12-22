@@ -138,7 +138,14 @@ export const api = {
   deleteMileage: (id) => request('DELETE', `/mileage/${id}`),
   readOdometer: (photo) => request('POST', '/mileage/read-odometer', photo),
   voiceAsk: (text, today) => request('POST', '/voice/ask', { text, today }),
-  startCheckout: (currency) => request('POST', '/billing/checkout', { currency }),
+  startCheckout: (currency, offer) => request('POST', '/billing/checkout', { currency, offer }),
+  // Beta program
+  betaStatus: () => request('GET', '/beta/status'),
+  betaFeedback: () => request('GET', '/beta/feedback'),
+  sendBetaFeedback: (d) => request('POST', '/beta/feedback', d),
+  betaAdmin: () => request('GET', '/beta/admin'),
+  decideTeamRequest: (id, yes) => request('POST', `/beta/admin/team-requests/${id}/${yes ? 'approve' : 'decline'}`),
+  requestTeam: (d) => request('POST', '/team/requests', d),
   openBillingPortal: () => request('POST', '/billing/portal'),
   // Team plan
   team: () => request('GET', '/team'),

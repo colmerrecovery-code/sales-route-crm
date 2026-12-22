@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api, fetchBlob } from '../services/api.js';
 import { Field } from '../components/Badges.jsx';
 import { guessCurrency, saveCurrency, PRICES, priceLabel, taxNote } from '../services/currency.js';
@@ -32,7 +33,9 @@ export default function Team({ user, onUserChange }) {
   const refreshUser = async () => onUserChange?.(await api.me());
 
   if (!t) return <div className="page"><p className="muted">{err || 'Loading\u2026'}</p></div>;
-  if (!t.team) return <NoTeam onMade={async () => { await load(); await refreshUser(); }} minSeats={t.min_seats} />;
+  if (!t.team) return t.approval
+    ? <TeamRequest request={t.request} onSent={load} minSeats={t.min_seats} />
+    : <NoTeam onMade={async () => { await load(); await refreshUser(); }} minSeats={t.min_seats} />;
 
   const lead = t.role === 'owner' || t.role === 'manager';
   return (
@@ -44,7 +47,8 @@ export default function Team({ user, onUserChange }) {
           <div className="small muted">You&rsquo;re the {ROLE[t.role].toLowerCase()} &middot; {t.members.length} {t.members.length === 1 ? 'person' : 'people'}</div>
         </div>
       </div>
-      {!t.team.paid && t.billing_required && <UnpaidNote t={t} />}
+      {!t.team.paid && t.team.beta_active && <div className="alert ok" role="status" style={{ marginBottom: 14 }}>Your team&rsquo;s free GoMichi test runs until <b>{dateWord(t.team.beta_ends_at)}</b>.</div>}
+      {!t.team.paid && !t.team.beta_active && t.billing_required && <UnpaidNote t={t} />}
       {lead ? (
         <>
           <div className="team-tabs" role="tablist">
@@ -95,6 +99,60 @@ function NoTeam({ onMade, minSeats }) {
           {err && <div className="alert" role="alert" style={{ marginTop: 10 }}>{err}</div>}
         </form>
         <p className="small muted" style={{ marginBottom: 0 }}>Joining someone else&rsquo;s team? Ask your manager to invite you. The invitation comes by email.</p>
+      </div>
+    </div>
+  );
+}
+
+/* During the beta a team starts with a request: Troy phones the owner or
+   manager to check the team fits (3 to 5 people on the road), then approves it. */
+function TeamRequest({ request, onSent, minSeats }) {
+  const [f, setF] = useState({ company: '', contact_name: '', contact_role: 'owner', phone: '', team_size: '', notes: '' });
+  const [cur, setCur] = useState(guessCurrency);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState(null);
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  async function send(e) {
+    e.preventDefault(); setBusy(true); setErr(null);
+    try { await api.requestTeam({ ...f, team_size: Number(f.team_size), currency: cur }); await onSent(); }
+    catch (x) { setErr(issue(x)); setBusy(false); }
+  }
+  const pending = request?.status === 'pending';
+  return (
+    <div className="page">
+      <div className="card" style={{ maxWidth: 620 }}>
+        <div className="eyebrow">Team plan beta</div>
+        <h1 style={{ marginTop: 4 }}>Test GoMichi with your whole team</h1>
+        {pending ? (
+          <div className="alert ok" role="status">Thank you! Your request for <b>{request.company}</b> is with Troy. He&rsquo;ll call you soon to set up your team&rsquo;s free test.</div>
+        ) : (
+          <>
+            <p>I&rsquo;m looking for a few businesses with <b>3 to 5 people on the road</b> to test the Team plan free for 30 days, then get <b>3 more months free</b> as a thank you. Tell me about your team, and I&rsquo;ll give you a call.</p>
+            <ul className="team-list">
+              <li><b>Dashboard:</b> each person&rsquo;s visits, calls, emails, follow-ups, route stops and kilometres.</li>
+              <li><b>Approvals:</b> approve expenses and mileage right in GoMichi.</li>
+              <li><b>Your customers stay yours:</b> when someone leaves, their customers move to a teammate.</li>
+            </ul>
+            {request?.status === 'declined' && <div className="alert warn" role="status">Thanks for your interest in the team test. Troy will be in touch about when the Team plan opens.</div>}
+            <form onSubmit={send} style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 10 }}>
+              <Field label="Company name"><input required value={f.company} onChange={set('company')} placeholder="e.g. Acme Supply Ltd." /></Field>
+              <Field label="Your name"><input required value={f.contact_name} onChange={set('contact_name')} /></Field>
+              <div className="chips" role="radiogroup" aria-label="Your role">
+                <span className="small muted">I&rsquo;m the:</span>
+                {[['owner', 'Owner'], ['manager', 'Sales manager']].map(([k, l]) => (
+                  <button key={k} type="button" role="radio" aria-checked={f.contact_role === k} className={'chip' + (f.contact_role === k ? ' on' : '')} onClick={() => setF({ ...f, contact_role: k })}>{l}</button>
+                ))}
+              </div>
+              <Field label="Phone number Troy can call"><input required type="tel" value={f.phone} onChange={set('phone')} /></Field>
+              <Field label="How many people are on the road?"><input required type="number" min="1" inputMode="numeric" value={f.team_size} onChange={set('team_size')} /></Field>
+              <Field label="Anything else Troy should know? (optional)"><textarea rows={3} value={f.notes} onChange={set('notes')} placeholder="e.g. what you sell, where your reps travel" /></Field>
+              <CurrencyPick cur={cur} setCur={setCur} />
+              <button className="btn primary block" disabled={busy}>{busy ? 'Sending…' : 'Ask for a team test'}</button>
+              {err && <div className="alert" role="alert">{err}</div>}
+            </form>
+          </>
+        )}
+        <p className="small muted" style={{ marginBottom: 0, marginTop: 12 }}>Joining someone else&rsquo;s team? Ask your manager to invite you. The invitation comes by email.</p>
       </div>
     </div>
   );
@@ -401,7 +459,24 @@ function TeamBilling({ t }) {
               {t.team.cancel_at_period_end ? ` It is cancelled and ends on ${dateWord(t.team.current_period_end)}.` : ` Next bill on ${dateWord(t.team.current_period_end)}.`}</div>
             <button className="btn primary block" style={{ marginTop: 12 }} disabled={busy} onClick={() => go(api.teamPortal)}>{busy ? 'Opening\u2026' : 'Update card, see receipts or cancel'}</button>
           </>
-        ) : !t.team_ready ? <p className="muted">Team subscriptions are opening soon. Your team can use GoMichi in the meantime.</p> : (
+        ) : !t.team_ready ? <p className="muted">Team subscriptions are opening soon. Your team can use GoMichi in the meantime.</p>
+        : t.team.beta_ends_at ? (
+          <>
+            <p>{t.team.beta_active ? <>Your team&rsquo;s free test runs until <b>{dateWord(t.team.beta_ends_at)}</b>.</> : <>Your team&rsquo;s free test is over. Thank you for testing GoMichi!</>}
+              {' '}To keep GoMichi, two quick steps. Your team&rsquo;s first <b>{t.free_months} months are free</b> as a thank you.</p>
+            <ol className="beta-steps">
+              <li className={t.feedback_done ? 'done' : ''}><b>Tell Troy how it went.</b> About 3 minutes.
+                {t.feedback_done ? <div className="small muted">Done. Thank you!</div> : <Link className="btn primary block" style={{ marginTop: 8 }} to="/beta/feedback">Fill in the feedback survey</Link>}
+              </li>
+              <li className={t.feedback_done ? '' : 'later'}><b>Start the team plan: {t.free_months} months free.</b> Then {priceLabel(PRICES.team, cur)} per person a month ({seats} people), {taxNote(cur)}.
+                <CurrencyPick cur={cur} setCur={setCur} />
+                <button className="btn primary block" style={{ marginTop: 8 }} disabled={busy || !t.feedback_done} onClick={() => go(() => api.teamCheckout(cur))}>
+                  {busy ? 'Opening secure checkout…' : t.feedback_done ? `Start my team’s ${t.free_months} free months` : 'Fill in the survey first'}</button>
+                <p className="small muted">You add a card on Stripe&rsquo;s secure page, but nothing is charged for {t.free_months} months. Cancel any time before then and you pay nothing.</p>
+              </li>
+            </ol>
+          </>
+        ) : (
           <>
             <div className="price"><span className="amt">{priceLabel(PRICES.team, cur)}</span> <span className="muted">per person a month, {taxNote(cur)}</span></div>
             <p>{t.members.length} on the team now; you pay for {seats} ({t.min_seats} minimum): <b>{cur === 'usd' ? 'US$' : '$'}{total}</b> a month{cur === 'cad' ? ' CAD' : ''}, {taxNote(cur)}.</p>

@@ -7,6 +7,7 @@ import { geocode } from '../services/geo.js';
 import { sendMail } from '../services/mail.js';
 import { sendStepsOnRequest } from '../services/welcome.js';
 import { query } from '../config/db.js';
+import { enrollNewUser, notifySignup } from '../services/beta.js';
 
 /* Bump this whenever /legal/terms.html changes in a way people must agree to. */
 export const TERMS_VERSION = '2026-12-19';
@@ -18,6 +19,7 @@ export const registerSchema = z.object({
   email: z.string().email(), password: z.string().min(8), full_name: z.string().min(1),
   accept_terms: z.literal(true, { errorMap: () => ({ message: 'Please agree to the Terms of Service and Privacy Policy' }) }),
   remember,
+  via_invite: z.boolean().optional(),   // signing up from a team invitation: the team covers them
 });
 export const passwordSchema = z.object({
   current_password: z.string().min(1), new_password: z.string().min(8, 'Use at least 8 characters'),
@@ -33,6 +35,9 @@ export async function register(req, res) {
   if (await Users.findByEmail(email)) return res.status(409).json({ error: 'An account with that email already exists' });
   const user = await Users.create({ email, full_name, password_hash: await bcrypt.hash(password, 10) });
   await query('UPDATE users SET terms_accepted_at=now(), terms_version=$2 WHERE id=$1', [user.id, TERMS_VERSION]);
+  const viaInvite = !!req.body.via_invite;
+  const beta = await enrollNewUser(user.id, { viaInvite }).catch((e) => { console.error('[beta] enroll failed:', e.message); return {}; });
+  notifySignup(user, { ...beta, viaInvite });           // email Troy; doesn't hold up the sign-up
   res.status(201).json({ token: signToken(user, { remember: req.body.remember !== false }), user });
 }
 

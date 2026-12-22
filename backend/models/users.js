@@ -19,7 +19,8 @@ export async function me(id) {
             (u.phone_tip_dismissed_at IS NOT NULL) AS phone_tip_dismissed,
             u.drive_terms_accepted_at, u.currency,
             m.team_id, m.role AS team_role, t.name AS team_name,
-            t.comped AS team_comped, t.subscription_status AS team_status
+            t.comped AS team_comped, t.subscription_status AS team_status,
+            u.beta_tester, u.beta_ends_at, t.beta_ends_at AS team_beta_ends_at
        FROM users u LEFT JOIN team_members m ON m.user_id = u.id LEFT JOIN teams t ON t.id = m.team_id
       WHERE u.id=$1`, [id]);
   const u = rows[0];

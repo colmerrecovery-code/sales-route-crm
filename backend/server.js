@@ -16,6 +16,8 @@ import exportRoutes from './routes/export.js';
 import surveyRoutes from './routes/survey.js';
 import leadRoutes from './routes/leads.js';
 import teamRoutes, { publicTeam } from './routes/team.js';
+import betaRoutes from './routes/beta.js';
+import { startBetaJobs } from './services/beta.js';
 import expenseRoutes from './routes/expenses.js';
 import mileageRoutes from './routes/mileage.js';
 import voiceRoutes from './routes/voice.js';
@@ -92,6 +94,8 @@ app.use('/api/leads', leadRoutes);
 // No subscription check: an unpaid team's owner must reach the page to pay.
 app.use('/api/team-invite', publicTeam);
 app.use('/api/team', requireAuth, teamRoutes);
+// Beta program: public status, the end-of-test survey, Troy's admin page (each route signs in as needed).
+app.use('/api/beta', betaRoutes);
 
 /* The survey pages are plain files, not part of the React app, so a salesperson
    opening the link never meets GoMichi's sign-in screen. Served before the
@@ -144,4 +148,5 @@ try {
   console.error('The app is starting anyway. Features needing the new schema will fail.');
 }
 
+startBetaJobs();   // beta state, the 5-days-left and test-is-over emails (hourly)
 app.listen(port, () => console.log(`API listening on http://localhost:${port}`));

@@ -626,3 +626,25 @@ html[data-theme="light"] .logo-on-dark { display: none !important; }
   .team-row-actions { justify-content: flex-start; }
   .team-tab { font-size: 14px; padding: 12px 2px; }
 }
+
+/* Beta program: the end-of-test survey and the two steps on Plan & billing. */
+.beta-form { display: flex; flex-direction: column; gap: 16px; }
+.beta-form fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.beta-form legend { margin-bottom: 8px; line-height: 1.4; }
+.beta-form .field > span { font-size: 15px; line-height: 1.4; }
+.beta-scale-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.beta-scale-row .chip { min-width: 44px; padding: 8px 0; text-align: center; }
+.beta-consent { align-items: flex-start; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--card-2); line-height: 1.45; }
+.beta-consent input[type=checkbox] { margin-top: 2px; }
+.beta-steps { padding-left: 22px; display: flex; flex-direction: column; gap: 16px; margin: 12px 0 0; }
+.beta-steps li { line-height: 1.5; }
+.beta-steps li.done > b { text-decoration: line-through; opacity: .7; }
+.beta-steps li.later { opacity: .75; }
+.beta-admin table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.beta-admin th, .beta-admin td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.beta-admin .quote { font-style: italic; }
+.beta-admin .big { font-size: 28px; font-weight: 800; }
+.beta-admin table { display: block; overflow-x: auto; }
+.beta-admin td a { word-break: break-all; }
+@media (max-width: 560px) { .beta-admin th, .beta-admin td { padding: 8px 4px; font-size: 13px; } }
+.beta-admin a[href^="tel:"] { white-space: nowrap; word-break: normal; }

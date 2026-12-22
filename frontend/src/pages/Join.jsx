@@ -44,8 +44,8 @@ export function JoinSignedOut({ onLogin }) {
       )}
     </div>
   );
-  if (!info && !err) return <Login onLogin={onLogin} banner={banner} initialMode="register" />;
-  return <Login key={info?.email || 'x'} onLogin={onLogin} banner={banner} initialMode="register" initialEmail={info?.email} />;
+  if (!info && !err) return <Login onLogin={onLogin} banner={banner} initialMode="register" viaInvite />;
+  return <Login key={info?.email || 'x'} onLogin={onLogin} banner={banner} initialMode="register" initialEmail={info?.email} viaInvite />;
 }
 
 export default function Join({ user, onUserChange, onSignOut }) {

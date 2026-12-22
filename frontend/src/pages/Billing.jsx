@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom';
 import { guessCurrency, saveCurrency, PRICES, priceLabel, taxNote } from '../services/currency.js';
 
 const longDate = (d) => d ? new Date(d).toLocaleDateString('en-CA', { month: 'long', day: 'numeric', year: 'numeric' }) : '';
+const daysLeft = (d) => { const n = Math.max(0, Math.ceil((new Date(d) - Date.now()) / 864e5)); return n === 1 ? '1 day left' : `${n} days left`; };
 
 /* Plan & billing. Also the whole screen ("gate") for an account whose
    subscription isn't active, so the next step is always one big button.
@@ -94,6 +95,37 @@ export default function Billing({ user, onUserChange, onSignOut, gate }) {
       <p className="small muted">Opens Stripe's secure page. Cancel in a few clicks, any time.</p>
     </>
   );
+  else if (s.beta?.offer && s.ready) body = (
+    <>
+      {s.beta.active
+        ? <div className="alert ok" role="status">You&rsquo;re a GoMichi beta tester. Your free test runs until <b>{longDate(s.beta.ends_at)}</b> ({daysLeft(s.beta.ends_at)}).</div>
+        : <div className="alert ok" role="status">Your free test is over. Thank you for being one of GoMichi&rsquo;s first testers!</div>}
+      <p style={{ marginTop: 12 }}>To keep GoMichi, two quick steps. Your first <b>{s.beta.free_months} months are free</b> as a thank you.</p>
+      <ol className="beta-steps">
+        <li className={s.beta.feedback_done ? 'done' : ''}>
+          <b>Tell Troy how it went.</b> About 3 minutes.
+          {s.beta.feedback_done
+            ? <div className="small muted">Done. Thank you! <Link className="link" to="/beta/feedback">Change my answers</Link></div>
+            : <Link className="btn primary block" style={{ marginTop: 8 }} to="/beta/feedback">Fill in the feedback survey</Link>}
+        </li>
+        <li className={s.beta.feedback_done ? '' : 'later'}>
+          <b>Subscribe: {s.beta.free_months} months free.</b> Then {priceLabel(PRICES.solo, cur)} a month, {taxNote(cur)}.
+          <div className="chips" role="radiogroup" aria-label="Currency" style={{ margin: '8px 0 4px' }}>
+            <span className="small muted">Pay in:</span>
+            {[['cad', 'Canadian dollars'], ['usd', 'US dollars']].map(([k, l]) => (
+              <button key={k} type="button" role="radio" aria-checked={cur === k} className={'chip' + (cur === k ? ' on' : '')}
+                onClick={() => { setCur(k); saveCurrency(k); }}>{l}</button>
+            ))}
+          </div>
+          <button className="btn primary block" disabled={busy || !s.beta.feedback_done} onClick={() => go(() => api.startCheckout(cur, 'beta'))}>
+            {busy ? 'Opening secure checkout…' : s.beta.feedback_done ? `Start my ${s.beta.free_months} free months` : 'Fill in the survey first'}
+          </button>
+          <p className="small muted">You add a card on Stripe&rsquo;s secure page, but nothing is charged for {s.beta.free_months} months. Cancel any time before then and you pay nothing. By subscribing you agree to the{' '}
+            <a className="link" href="/legal/terms" target="_blank" rel="noreferrer">Terms of Service</a>.</p>
+        </li>
+      </ol>
+    </>
+  );
   else if (s.comped && !gate) body = (
     <div className="alert ok" role="status">Your account is free as one of GoMichi's founding members. There's nothing to pay.</div>
   );
@@ -130,10 +162,11 @@ export default function Billing({ user, onUserChange, onSignOut, gate }) {
   const card = (
     <div className="card" style={{ maxWidth: 520 }}>
       {gate && <Lockup />}
-      <h1 style={{ marginTop: gate ? 8 : 0 }}>{gate ? 'Subscribe to keep using GoMichi' : 'Plan & billing'}</h1>
-      {gate && <p className="muted">Hi {user.full_name?.split(' ')[0] || 'there'}, your account needs an active subscription.</p>}
+      <h1 style={{ marginTop: gate ? 8 : 0 }}>{gate ? (s?.beta?.offer ? 'Thank you for testing GoMichi' : 'Subscribe to keep using GoMichi') : 'Plan & billing'}</h1>
+      {gate && !s?.beta?.offer && <p className="muted">Hi {user.full_name?.split(' ')[0] || 'there'}, your account needs an active subscription.</p>}
       {err && s && <div className="alert" role="alert" style={{ margin: '10px 0' }}>{err}</div>}
       <div style={{ marginTop: 12 }}>{body}</div>
+      {gate && !user.team_role && !s?.beta?.offer && <p className="small" style={{ marginTop: 14 }}>Running a sales team of 3 to 5? <a className="link" href="/team" onClick={(e) => { e.preventDefault(); navigate('/team'); }}>Ask Troy about a free team test</a>.</p>}
       {gate && <p className="small muted" style={{ marginBottom: 0 }}><a href="#" className="link" onClick={(e) => { e.preventDefault(); onSignOut(); }}>Sign out</a></p>}
     </div>
   );
