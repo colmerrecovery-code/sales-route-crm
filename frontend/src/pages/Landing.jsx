@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../services/api.js';
 import './landing.css';
+import { pixelPageView } from '../services/pixel.js';
 import { guessCurrency, saveCurrency, PRICES, priceLabel, taxNote } from '../services/currency.js';
 
 /* The public sales page at gomichi.app, for anyone who isn't signed in.
@@ -252,6 +253,7 @@ export default function Landing({ currency }) {
   const solo = priceLabel(PRICES.solo, cur), team = priceLabel(PRICES.team, cur);
   /* Free-beta wording while the beta is open; prices once it fills up. */
   const [beta, setBeta] = useState(true);
+  useEffect(() => { pixelPageView(); }, []);
   useEffect(() => { api.betaStatus().then((r) => setBeta(!!r.open)).catch(() => {}); }, []);
   /* Christmas Special: shown through December 31 (Toronto) while spots remain. */
   const xmas = beta && Date.now() < Date.parse('2027-01-01T00:00:00-05:00');
@@ -396,6 +398,9 @@ export default function Landing({ currency }) {
 
       <footer className="lp-foot">
         <a href="/legal/terms">Terms</a> · <a href="/legal/privacy">Privacy</a> · accounts@colmercorp.com
+        {new URLSearchParams(window.location.search).get('ads') === 'off'
+          ? <div role="status"><b>Ad measurement is now off on this browser.</b></div>
+          : <div>We use the Meta Pixel to measure our ads. <a href="/?ads=off">Turn it off</a></div>}
         <div>GoMichi is a business name of Colmer Corporation Inc. (Ontario).</div>
       </footer>
     </div>

@@ -48,8 +48,10 @@ app.use(helmet({
   contentSecurityPolicy: {
     directives: {
       ...helmet.contentSecurityPolicy.getDefaultDirectives(),
-      'img-src': ["'self'", 'data:', 'blob:', ...MAPBOX],
-      'connect-src': ["'self'", ...MAPBOX],
+      'img-src': ["'self'", 'data:', 'blob:', ...MAPBOX, 'https://www.facebook.com'],
+      'connect-src': ["'self'", ...MAPBOX, 'https://www.facebook.com', 'https://connect.facebook.net'],
+      // Meta Pixel (public pages only, see frontend/src/services/pixel.js).
+      'script-src': ["'self'", 'https://connect.facebook.net'],
       'worker-src': ["'self'", 'blob:'],
     },
   },

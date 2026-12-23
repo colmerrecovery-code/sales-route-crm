@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api, auth } from '../services/api.js';
+import { pixelPageView, pixelSignedUp } from '../services/pixel.js';
 import { Field } from '../components/Badges.jsx';
 import { Lockup } from '../components/Icons.jsx';
 import { inAppBrowser, phoneKind } from './Phone.jsx';
@@ -25,6 +26,7 @@ export default function Login({ onLogin, initialMode, banner, initialEmail, viaI
   const [error, setError] = useState(null);
   const [note, setNote] = useState(null);
   const [busy, setBusy] = useState(false);
+  useEffect(() => { if (mode === 'register' && !viaInvite) pixelPageView(); }, [mode, viaInvite]);
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
   const go = (m) => (e) => { e?.preventDefault(); setMode(m); setError(null); setNote(null); };
 
@@ -51,6 +53,8 @@ export default function Login({ onLogin, initialMode, banner, initialEmail, viaI
       const res = mode === 'login'
         ? await api.login(form.email, form.password, form.remember)
         : await api.register({ email: form.email, password: form.password, full_name: form.full_name, accept_terms: form.accept, tips_ok: form.tips, remember: form.remember, ...(viaInvite ? { via_invite: true } : {}) });
+      // A team member joining by invitation did not come from an ad.
+      if (mode === 'register' && !viaInvite) pixelSignedUp();
       auth.set(res.token, form.remember);
       onLogin(await api.me());
     } catch (err) { setError(say(err)); } finally { setBusy(false); }
@@ -129,6 +133,7 @@ export default function Login({ onLogin, initialMode, banner, initialEmail, viaI
         </p>
         <p className="small muted" style={{ marginBottom: 0 }}>
           <a href="/" className="link">About GoMichi</a> · <a href="/legal/terms" target="_blank" rel="noreferrer" className="link">Terms</a> · <a href="/legal/privacy" target="_blank" rel="noreferrer" className="link">Privacy</a>
+          {mode === 'register' && !viaInvite && <> · We use the Meta Pixel to measure our ads. <a href="/?ads=off" className="link">Turn it off</a></>}
         </p>
       </form>
     </div>
