@@ -8,6 +8,7 @@ import { sendMail } from '../services/mail.js';
 import { sendStepsOnRequest } from '../services/welcome.js';
 import { query } from '../config/db.js';
 import { enrollNewUser, notifySignup } from '../services/beta.js';
+import { TIPS_CONSENT } from '../services/lessons.js';
 
 /* Bump this whenever /legal/terms.html changes in a way people must agree to. */
 export const TERMS_VERSION = '2026-12-19';
@@ -19,6 +20,7 @@ export const registerSchema = z.object({
   email: z.string().email(), password: z.string().min(8), full_name: z.string().min(1),
   accept_terms: z.literal(true, { errorMap: () => ({ message: 'Please agree to the Terms of Service and Privacy Policy' }) }),
   remember,
+  tips_ok: z.boolean().optional(),      // ticked the box for tip and check-in emails
   via_invite: z.boolean().optional(),   // signing up from a team invitation: the team covers them
 });
 export const passwordSchema = z.object({
@@ -35,6 +37,10 @@ export async function register(req, res) {
   if (await Users.findByEmail(email)) return res.status(409).json({ error: 'An account with that email already exists' });
   const user = await Users.create({ email, full_name, password_hash: await bcrypt.hash(password, 10) });
   await query('UPDATE users SET terms_accepted_at=now(), terms_version=$2 WHERE id=$1', [user.id, TERMS_VERSION]);
+  if (req.body.tips_ok === true) {
+    await query('UPDATE users SET tips_ok=true, tips_ok_at=now(), tips_consent=$2, tips_token=$3 WHERE id=$1',
+      [user.id, TIPS_CONSENT, crypto.randomBytes(24).toString('base64url')]);
+  }
   const viaInvite = !!req.body.via_invite;
   const beta = await enrollNewUser(user.id, { viaInvite }).catch((e) => { console.error('[beta] enroll failed:', e.message); return {}; });
   notifySignup(user, { ...beta, viaInvite });           // email Troy; doesn't hold up the sign-up

@@ -11,6 +11,9 @@ import { sendMail } from './mail.js';
 export const LIMIT = () => Number(process.env.BETA_SOLO_LIMIT || 20);
 export const DAYS = () => Number(process.env.BETA_DAYS || 30);
 export const FREE_MONTHS = 3;
+/* Christmas Special: nobody's 30 days start before Monday, January 4, 2027.
+   They can use GoMichi as soon as they sign up. */
+export const START = () => new Date(process.env.BETA_START || '2027-01-04T00:00:00-05:00');
 export const troyEmail = () => process.env.BETA_EMAIL || 'troy@colmercorp.com';
 export const teamApproval = () => process.env.TEAM_APPROVAL !== 'off';
 const appUrl = () => process.env.APP_URL || 'https://gomichi.app';
@@ -45,8 +48,9 @@ export async function enrollNewUser(userId, { viaInvite = false } = {}) {
     ({ rows: [{ n }] } = await db.query(`SELECT count(*)::int AS n FROM users WHERE beta_tester`));
     if (n < LIMIT()) {
       await db.query(
-      `UPDATE users SET beta_tester=true, beta_started_at=now(), beta_ends_at=now() + make_interval(days => $2) WHERE id=$1`,
-        [userId, DAYS()]);
+      `UPDATE users SET beta_tester=true, beta_started_at=GREATEST(now(), $3::timestamptz),
+              beta_ends_at=GREATEST(now(), $3::timestamptz) + make_interval(days => $2) WHERE id=$1`,
+        [userId, DAYS(), START()]);
       tester = true; n += 1;
     }
     if (n >= LIMIT()) {                                                // full (or already over): close it
@@ -144,7 +148,7 @@ const money = (cents, cur) => `${(cur || 'cad') === 'usd' ? 'US$' : '$'}${(Numbe
 
 export async function notifySignup(user, { tester, number, viaInvite } = {}) {
   const status = viaInvite ? 'Joined through a team invitation.'
-    : tester ? `Free beta tester number ${number} of ${LIMIT()}. Their 30-day test ends ${new Date(Date.now() + DAYS() * 86400000).toLocaleDateString('en-CA', { month: 'long', day: 'numeric' })}.`
+    : tester ? `Free beta tester number ${number} of ${LIMIT()}. Their 30-day test ends ${new Date(Math.max(Date.now(), START().getTime()) + DAYS() * 86400000).toLocaleDateString('en-CA', { month: 'long', day: 'numeric', timeZone: 'America/Toronto' })}.`
     : 'The free beta is full, so they need a paid plan to use GoMichi.';
   await sendMail({
     to: troyEmail(),

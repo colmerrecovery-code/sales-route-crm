@@ -21,7 +21,7 @@ const resetToken = () => {
 export default function Login({ onLogin, initialMode, banner, initialEmail, viaInvite }) {
   const [token] = useState(resetToken);
   const [mode, setMode] = useState(token ? 'reset' : (initialMode || 'login'));
-  const [form, setForm] = useState({ email: initialEmail || '', password: '', full_name: '', accept: false, remember: true });
+  const [form, setForm] = useState({ email: initialEmail || '', password: '', full_name: '', accept: false, tips: false, remember: true });
   const [error, setError] = useState(null);
   const [note, setNote] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -50,7 +50,7 @@ export default function Login({ onLogin, initialMode, banner, initialEmail, viaI
       }
       const res = mode === 'login'
         ? await api.login(form.email, form.password, form.remember)
-        : await api.register({ email: form.email, password: form.password, full_name: form.full_name, accept_terms: form.accept, remember: form.remember, ...(viaInvite ? { via_invite: true } : {}) });
+        : await api.register({ email: form.email, password: form.password, full_name: form.full_name, accept_terms: form.accept, tips_ok: form.tips, remember: form.remember, ...(viaInvite ? { via_invite: true } : {}) });
       auth.set(res.token, form.remember);
       onLogin(await api.me());
     } catch (err) { setError(say(err)); } finally { setBusy(false); }
@@ -97,6 +97,12 @@ export default function Login({ onLogin, initialMode, banner, initialEmail, viaI
               <input type="checkbox" checked={form.accept} onChange={set('accept')} />
               <span>I agree to the <a href="/legal/terms" target="_blank" rel="noreferrer" className="link">Terms of Service</a> and{' '}
                 <a href="/legal/privacy" target="_blank" rel="noreferrer" className="link">Privacy Policy</a>.</span>
+            </label>
+          )}
+          {mode === 'register' && (
+            <label className="agree">
+              <input type="checkbox" checked={form.tips} onChange={set('tips')} />
+              <span>Email me GoMichi tips and short check-ins during my free test. I can unsubscribe any time.</span>
             </label>
           )}
           {(mode === 'login' || mode === 'register') && (

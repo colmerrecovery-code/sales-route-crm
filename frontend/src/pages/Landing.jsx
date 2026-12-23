@@ -253,6 +253,8 @@ export default function Landing({ currency }) {
   /* Free-beta wording while the beta is open; prices once it fills up. */
   const [beta, setBeta] = useState(true);
   useEffect(() => { api.betaStatus().then((r) => setBeta(!!r.open)).catch(() => {}); }, []);
+  /* Christmas Special: shown through December 31 (Toronto) while spots remain. */
+  const xmas = beta && Date.now() < Date.parse('2027-01-01T00:00:00-05:00');
   return (
     <div className="lp">
       <header className="lp-top">
@@ -272,6 +274,16 @@ export default function Landing({ currency }) {
         </div>
         <img className="lp-hero-shot" src="/landing/today.jpg" alt="The GoMichi Today page on a phone" />
       </section>
+
+      {xmas && (
+        <section className="lp-xmas">
+          <h2>Christmas Special: 20 spots</h2>
+          <p><b>Sign up by December 31.</b> Your 30 free days start Monday, January 4, and you can use GoMichi as soon as you join.</p>
+          <p><b>Then 3 more months free</b> when you send me your feedback and subscribe.</p>
+          <Link to="/signup" className="lp-btn lp-btn-big">Claim your spot</Link>
+          <p className="lp-small">No card needed to start, and no commitment after your free 30 days. The extra 3 months need your feedback, including a comment I may quote with your name. After that, {solo} a month, {taxNote(cur)}; cancel any time.</p>
+        </section>
+      )}
 
       <section className="lp-band">
         <h2>We didn&rsquo;t get into sales to do paperwork.</h2>
