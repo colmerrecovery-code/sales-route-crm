@@ -28,7 +28,9 @@ export async function me(id) {
   // Whether this account may use the app, worked out the same way the server
   // decides it, so the front end shows "Subscribe" exactly when it should.
   const { hasAccess, billingRequired } = await import('../routes/billing.js');
-  return { ...u, billing_required: billingRequired(), has_access: hasAccess(u) };
+  // Only shows or hides the Owner dashboard link; the page's own API checks again.
+  const { isOwner } = await import('../routes/survey.js');
+  return { ...u, billing_required: billingRequired(), has_access: hasAccess(u), is_owner: isOwner(u.email) };
 }
 /**
  * How often this rep comes back round to a customer, per tier.

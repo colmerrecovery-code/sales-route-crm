@@ -65,6 +65,9 @@ export default function Layout({ user, onSignOut, onUserChange, children }) {
         {links.map(([to, label, Icon]) => (
           <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => isActive ? 'active' : ''}><Icon />{label}</NavLink>
         ))}
+        {user.is_owner && (
+          <NavLink to="/admin/beta" className={({ isActive }) => isActive ? 'active' : ''}><IconPeople />Owner dashboard</NavLink>
+        )}
         <div className="spacer" />
         <div className="who">
           <div className="avatar">{(user.full_name || '?')[0].toUpperCase()}</div>

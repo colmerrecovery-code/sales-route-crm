@@ -40,6 +40,9 @@ export default function AccountSheet({ user, onClose, onSignOut }) {
       <ThemePicker />
       <div style={{ height: 16 }} />
       <div className="list">
+        {user.is_owner && (
+          <Link className="btn primary block" to="/admin/beta" onClick={onClose}>Owner dashboard</Link>
+        )}
         {user.team_id && (user.team_role === 'owner' || user.team_role === 'manager') && (
           <Link className="btn primary block" to="/team" onClick={onClose}>Team dashboard</Link>
         )}
