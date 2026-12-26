@@ -71,7 +71,7 @@ const ownerOnly = (req, res, next) => (isOwner(req.user.email) ? next() : res.st
 r.get('/admin', requireAuth, ownerOnly, async (req, res) => {
   const counts = await betaCounts();
   const { rows: testers } = await query(
-    `SELECT u.id, u.full_name, u.email, u.beta_started_at, u.beta_ends_at, u.subscription_status, u.current_period_end,
+    `SELECT u.id, u.full_name, u.email, u.beta_started_at, u.beta_ends_at, u.subscription_status, u.current_period_end, u.beta_uncounted,
             (f.id IS NOT NULL) AS feedback_done
        FROM users u LEFT JOIN beta_feedback f ON f.user_id = u.id
       WHERE u.beta_tester ORDER BY u.beta_started_at`);

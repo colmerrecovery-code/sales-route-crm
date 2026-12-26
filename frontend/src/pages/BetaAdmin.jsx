@@ -61,7 +61,7 @@ export default function BetaAdmin() {
         {a.testers.length === 0 ? <p className="muted">No testers yet.</p> : (
           <table><thead><tr><th>Name</th><th>Test ends</th><th>Survey</th><th>Plan</th></tr></thead><tbody>
             {a.testers.map((u) => (
-              <tr key={u.id}><td>{u.full_name}<div className="small"><a className="link" href={`mailto:${u.email}`}>{u.email}</a></div></td>
+              <tr key={u.id}><td>{u.full_name}{u.beta_uncounted && <span className="small muted"> (friend, not counted)</span>}<div className="small"><a className="link" href={`mailto:${u.email}`}>{u.email}</a></div></td>
                 <td>{d(u.beta_ends_at)}</td><td>{u.feedback_done ? 'Done' : '-'}</td>
                 <td>{PAYING.includes(u.subscription_status) ? (u.subscription_status === 'trialing' ? 'Free months on' : 'Paying') : '-'}</td></tr>))}
           </tbody></table>)}

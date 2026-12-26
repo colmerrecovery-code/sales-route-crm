@@ -212,3 +212,11 @@ export async function readOdometer({ data, media_type }) {
   try { return JSON.parse(text.slice(s, e + 1)); }
   catch { throw new AiError('The odometer couldn\u2019t be read. Please type it in.'); }
 }
+
+/* Two or three encouraging sentences for a tester's daily email. Only counts
+   are sent: no names, addresses or anything about their customers. */
+const COACH = `You are GoMichi's coach, writing to a field sales rep trying the app. In two or three short sentences, plain warm Canadian English, encourage them and say why today's one step will help them sell. Use only the counts given. Never invent results, promise sales, or scold. No greeting, no sign-off, no lists. Reply with the sentences only.`;
+export async function coachNote({ counts, step }) {
+  const content = `Counts: ${Object.entries(counts).map(([k, v]) => `${k}: ${v}`).join(', ')}\nToday's one step: ${step}`;
+  return (await ask({ system: COACH, content, max_tokens: 200, model: FAST() })).trim();
+}

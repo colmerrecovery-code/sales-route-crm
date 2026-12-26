@@ -26,6 +26,9 @@ export default function Login({ onLogin, initialMode, banner, initialEmail, viaI
   const [error, setError] = useState(null);
   const [note, setNote] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [betaOpen, setBetaOpen] = useState(true);   // free testers agree to the daily emails
+  useEffect(() => { api.betaStatus().then((r) => setBetaOpen(!!r.open)).catch(() => {}); }, []);
+  const needsTips = betaOpen && !viaInvite;
   useEffect(() => { if (mode === 'register' && !viaInvite) pixelPageView(); }, [mode, viaInvite]);
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
   const go = (m) => (e) => { e?.preventDefault(); setMode(m); setError(null); setNote(null); };
@@ -48,6 +51,10 @@ export default function Login({ onLogin, initialMode, banner, initialEmail, viaI
       }
       if (mode === 'register' && !form.accept) {
         setError('Please tick the box to agree to the Terms of Service and Privacy Policy.');
+        return;
+      }
+      if (mode === 'register' && needsTips && !form.tips) {
+        setError('Please tick the box to agree to the daily emails during your free test.');
         return;
       }
       const res = mode === 'login'
@@ -103,10 +110,10 @@ export default function Login({ onLogin, initialMode, banner, initialEmail, viaI
                 <a href="/legal/privacy" target="_blank" rel="noreferrer" className="link">Privacy Policy</a>.</span>
             </label>
           )}
-          {mode === 'register' && (
+          {mode === 'register' && needsTips && (
             <label className="agree">
               <input type="checkbox" checked={form.tips} onChange={set('tips')} />
-              <span>Email me GoMichi tips and short check-ins during my free test. I can unsubscribe any time.</span>
+              <span>I agree that GoMichi may email me each weekday during my free test: coaching based on how I am using the app, and a short check-in on how it is going. I can unsubscribe any time.</span>
             </label>
           )}
           {(mode === 'login' || mode === 'register') && (

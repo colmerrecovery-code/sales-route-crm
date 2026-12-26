@@ -27,7 +27,9 @@ button{width:100%;background:#FF7A1A;color:#fff;border:0;border-radius:10px;font
 const person = async (t) => (typeof t === 'string' && t.length >= 20)
   ? (await query('SELECT id, email, full_name FROM users WHERE tips_token=$1', [t])).rows[0] : null;
 const gone = (res) => res.status(404).send(page('That link no longer works', '<p>Write to accounts@colmercorp.com and Troy will help.</p>'));
-const lessonNo = (n) => (Number.isInteger(Number(n)) && LESSONS[Number(n) - 1] ? Number(n) : null);
+// Days 1 to 5 are the lessons; later days are the daily coaching emails.
+const lessonNo = (n) => (Number.isInteger(Number(n)) && Number(n) >= 1 && Number(n) <= 60 ? Number(n) : null);
+const dayTitle = (n) => LESSONS[n - 1]?.title || 'How is it going?';
 const radios = (name, options, required) => options.map((o) =>
   `<label><input type="radio" name="${name}" value="${o}"${required ? ' required' : ''}>${o}</label>`).join('');
 
@@ -37,7 +39,7 @@ const RESULT = ['It was easy', 'I got there, but it was confusing', 'I got stuck
 r.get('/answer', async (req, res) => {
   const n = lessonNo(req.query.n);
   if (!n || !(await person(req.query.t))) return gone(res);
-  res.send(page(`Day ${n}: ${LESSONS[n - 1].title}`,
+  res.send(page(`Day ${n}: ${dayTitle(n)}`,
     `<form method="post" action="/api/lessons/answer">
      <input type="hidden" name="t" value="${String(req.query.t).replace(/[^\w-]/g, '')}"><input type="hidden" name="n" value="${n}">
      <fieldset><legend>1. Did you try it?</legend>${radios('tried', TRIED, true)}</fieldset>
@@ -59,7 +61,7 @@ r.post('/answer', async (req, res) => {
      ON CONFLICT (user_id, lesson) DO UPDATE SET tried=EXCLUDED.tried, result=EXCLUDED.result, note=EXCLUDED.note, created_at=now()`,
     [u.id, n, b.tried, result, note]);
   sendMail({ to: troyEmail(), subject: `GoMichi day ${n}: ${result || b.tried} (${u.full_name})`,
-    text: `${u.full_name} <${u.email}>\nDay ${n}: ${LESSONS[n - 1].title}\n\nTried it: ${b.tried}\nHow it went: ${result || '-'}\n\nFix or add:\n${note || '-'}` }).catch(() => {});
+    text: `${u.full_name} <${u.email}>\nDay ${n}: ${dayTitle(n)}\n\nTried it: ${b.tried}\nHow it went: ${result || '-'}\n\nFix or add:\n${note || '-'}` }).catch(() => {});
   res.send(page('Thank you!', '<p>Troy has your answer. You can close this page.</p>'));
 });
 

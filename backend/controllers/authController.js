@@ -7,7 +7,7 @@ import { geocode } from '../services/geo.js';
 import { sendMail } from '../services/mail.js';
 import { sendStepsOnRequest } from '../services/welcome.js';
 import { query } from '../config/db.js';
-import { enrollNewUser, notifySignup } from '../services/beta.js';
+import { enrollNewUser, betaClosed, notifySignup } from '../services/beta.js';
 import { TIPS_CONSENT } from '../services/lessons.js';
 
 /* Bump this whenever /legal/terms.html changes in a way people must agree to. */
@@ -35,6 +35,10 @@ export const loginSchema = z.object({ email: z.string().email(), password: z.str
 export async function register(req, res) {
   const { email, password, full_name } = req.body;
   if (await Users.findByEmail(email)) return res.status(409).json({ error: 'An account with that email already exists' });
+  // A free test includes the daily coaching emails, so testers must agree to them.
+  if (!req.body.via_invite && !betaClosed() && req.body.tips_ok !== true) {
+    return res.status(400).json({ error: 'Please tick the box to agree to the daily emails during your free test.' });
+  }
   const user = await Users.create({ email, full_name, password_hash: await bcrypt.hash(password, 10) });
   await query('UPDATE users SET terms_accepted_at=now(), terms_version=$2 WHERE id=$1', [user.id, TERMS_VERSION]);
   if (req.body.tips_ok === true) {

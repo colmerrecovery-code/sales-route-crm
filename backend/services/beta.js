@@ -31,7 +31,7 @@ export async function loadBetaState() {
 }
 
 export async function betaCounts() {
-  const { rows: [r] } = await query(`SELECT count(*)::int AS n FROM users WHERE beta_tester`);
+  const { rows: [r] } = await query(`SELECT count(*)::int AS n FROM users WHERE beta_tester AND NOT beta_uncounted`);
   return { testers: r.n, limit: LIMIT(), open: !betaClosed(), spots_left: Math.max(0, LIMIT() - r.n) };
 }
 
@@ -45,7 +45,7 @@ export async function enrollNewUser(userId, { viaInvite = false } = {}) {
     await db.query('SELECT pg_advisory_xact_lock(4207)');             // one sign-up at a time here
     const { rows: [s] } = await db.query(`SELECT value FROM app_settings WHERE key='beta_closed_at'`);
     if (s?.value) return;
-    ({ rows: [{ n }] } = await db.query(`SELECT count(*)::int AS n FROM users WHERE beta_tester`));
+    ({ rows: [{ n }] } = await db.query(`SELECT count(*)::int AS n FROM users WHERE beta_tester AND NOT beta_uncounted`));
     if (n < LIMIT()) {
       await db.query(
       `UPDATE users SET beta_tester=true, beta_started_at=GREATEST(now(), $3::timestamptz),
