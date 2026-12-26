@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { api, fmtDate, fmtKm, fmtDur, fmtTime, provinceParam, localDay, plusDays } from '../services/api.js';
 import { Code, Ring, TouchPill } from '../components/Badges.jsx';
 import AccountSheet from '../components/AccountSheet.jsx';
+import SetupChecklist from '../components/SetupChecklist.jsx';
 import { isStandalone, phoneKind } from './Phone.jsx';
 import { findToday } from '../services/today.js';
 import { FollowUpRow, EmailWriter, WhenChips, emailTargetFor } from '../components/FollowUps.jsx';
@@ -16,6 +17,7 @@ export default function Dashboard({ user, onSignOut, onUserChange }) {
      Not now. Never shown inside the installed app itself. */
   const [phoneTip, setPhoneTip] = useState(() => !!user && !user.phone_tip_dismissed && !isStandalone());
   const notNow = () => { setPhoneTip(false); api.dismissPhoneTip().then((u) => u && onUserChange?.(u)).catch(() => {}); };
+  const [settingUp, setSettingUp] = useState(false);  // the checklist covers the phone step
   const [stats, setStats] = useState([]);
   const [due, setDue] = useState([]);
   const [leads, setLeads] = useState([]);
@@ -156,7 +158,9 @@ export default function Dashboard({ user, onSignOut, onUserChange }) {
       </div>
       {account && <AccountSheet user={user} onClose={() => setAccount(false)} onSignOut={onSignOut} />}
 
-      {phoneTip && (
+      <SetupChecklist onUserChange={onUserChange} onShowing={setSettingUp} />
+
+      {phoneTip && !settingUp && (
         <div className="card phone-tip" style={{ marginBottom: 14 }}>
           <img src="/icon-192.png" alt="" width="48" height="48" />
           <div className="grow">

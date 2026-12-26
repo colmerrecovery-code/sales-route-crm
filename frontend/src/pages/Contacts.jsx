@@ -92,6 +92,8 @@ export default function Contacts() {
   const [open, setOpen] = useState(null);
   const [editing, setEditing] = useState(null);
   const [importing, setImporting] = useState(false);
+  // The setup checklist on Today links straight to the file picker.
+  useEffect(() => { if (params.get('import')) setImporting(true); }, []);
   const [note, setNote] = useState(null);
   const [writing, setWriting] = useState(null);
   const seq = useRef(0);

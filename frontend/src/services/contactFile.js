@@ -199,7 +199,7 @@ const SYNONYMS = {
   first_name: ['first name', 'firstname', 'given name', 'first', 'prénom', 'prenom'],
   last_name: ['last name', 'lastname', 'surname', 'family name', 'last', 'nom de famille', 'nom'],
   company_name: ['company', 'company name', 'organization name', 'organization 1 name', 'organisation', 'organization',
-    'account name', 'account', 'business name', 'employer', 'entreprise', 'société', 'societe', 'compagnie'],
+    'account name', 'account', 'business name', 'customer', 'customer name', 'client', 'client name', 'employer', 'entreprise', 'société', 'societe', 'compagnie'],
   title: ['job title', 'organization title', 'organization 1 title', 'position', 'role', 'occupation', 'poste', 'fonction', 'titre', 'title'],
   email: ['e mail address', 'email address', 'e mail', 'email', 'e mail 1 value', 'email 1 value', 'primary email', 'work email',
     'business email', 'courriel', 'adresse courriel', 'adresse e mail'],

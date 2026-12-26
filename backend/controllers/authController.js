@@ -192,6 +192,29 @@ export async function dismissPhoneTip(req, res) {
   res.json(await Users.me(req.user.id));
 }
 
+/* The "Get set up" checklist on Today: which first steps are done. */
+export async function setupStatus(req, res) {
+  const { rows: [s] } = await query(
+    `SELECT (u.app_installed_at IS NOT NULL) AS phone,
+            (u.home_location IS NOT NULL) AS home,
+            EXISTS (SELECT 1 FROM companies c WHERE c.owner_id = u.id) AS customers,
+            EXISTS (SELECT 1 FROM trip_stops ts JOIN road_trips t ON t.id = ts.trip_id
+                     WHERE t.owner_id = u.id AND ts.company_id IS NOT NULL) AS route,
+            EXISTS (SELECT 1 FROM follow_ups f WHERE f.owner_id = u.id) AS followup,
+            (u.setup_hidden_at IS NOT NULL) AS hidden
+       FROM users u WHERE u.id = $1`, [req.user.id]);
+  res.json(s);
+}
+
+/* {installed:true} when GoMichi is on their phone; {hidden:true} to put the list away. */
+export async function saveSetup(req, res) {
+  await query(
+    `UPDATE users SET app_installed_at = CASE WHEN $2 THEN COALESCE(app_installed_at, now()) ELSE app_installed_at END,
+                      setup_hidden_at  = CASE WHEN $3 THEN COALESCE(setup_hidden_at, now()) ELSE setup_hidden_at END
+      WHERE id = $1`, [req.user.id, req.body?.installed === true, req.body?.hidden === true]);
+  return setupStatus(req, res);
+}
+
 /* "I agree" on the Driving Mode safety screen. The first agreement is kept:
    agreeing again does not move the date. */
 export async function acceptDriveTerms(req, res) {

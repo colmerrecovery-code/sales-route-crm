@@ -167,6 +167,8 @@ export const api = {
   setHome: (d) => request('PUT', '/auth/me/home', d),
   setCadence: (d) => request('PUT', '/auth/me/cadence', d),
   emailPhoneSteps: () => request('POST', '/auth/me/phone-steps'),
+  setup: () => request('GET', '/auth/me/setup'),
+  saveSetup: (d) => request('PUT', '/auth/me/setup', d),
   dismissPhoneTip: () => request('PUT', '/auth/me/phone-tip'),
   acceptDriveTerms: () => request('PUT', '/auth/me/drive-terms'),
 

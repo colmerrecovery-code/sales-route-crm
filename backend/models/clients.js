@@ -202,6 +202,16 @@ const phoneKeys = (first, ...phones) => phones.map(digits).filter((d) => d.lengt
  * left for the rep to link, because guessing the wrong store is worse than not
  * guessing.
  */
+/* One entry per new company in the file, keeping the first address seen. */
+function addNewCompany(map, key, name, raw) {
+  const addr = { address: clean(raw.address), city: clean(raw.city), province: clean(raw.province),
+    postal_code: clean(raw.postal_code), country: clean(raw.country) };
+  const hasAddr = Object.values(addr).some(Boolean);
+  const known = map.get(key);
+  if (!known) map.set(key, { name, ...addr, hasAddr });
+  else if (!known.hasAddr && hasAddr) Object.assign(known, addr, { hasAddr });
+}
+
 export async function importRows(ownerId, { rows, add_companies = false, tier = 'tier2', dry_run = false }) {
   const report = {
     total: rows.length,   // rows in the file
@@ -213,6 +223,7 @@ export async function importRows(ownerId, { rows, add_companies = false, tier = 
     ambiguous: 0,         // company matches several customers, left unlinked
     companies_new: 0,     // companies in the file that aren't customers yet
     companies_created: 0, // ...of which added to Customers
+    company_only: 0,      // rows that name a company and nobody there
     created_companies: [],
   };
 
@@ -241,7 +252,16 @@ export async function importRows(ownerId, { rows, add_companies = false, tier = 
       let first = clean(raw.first_name), last = clean(raw.last_name);
       const email = cleanEmail(raw.email);
       const phone = clean(raw.phone), mobile = clean(raw.mobile);
-      if (!first && !last && !email && !phone && !mobile) { report.empty++; continue; }
+      if (!first && !last && !email && !phone && !mobile) {
+        // A customer list: a company (maybe with its address) and no person.
+        // No contact to add, but the company can still go on Customers.
+        const name = clean(raw.company_name);
+        const key = companyKey(name);
+        if (!key) { report.empty++; continue; }
+        report.company_only++;
+        if (!byKey.has(key)) addNewCompany(newCompanies, key, name, raw);
+        continue;
+      }
       if (!first && last) { first = last; last = null; }
       if (!first) first = email ? email.split('@')[0] : '(no name)';
       const company = clean(raw.company_name);
@@ -267,12 +287,7 @@ export async function importRows(ownerId, { rows, add_companies = false, tier = 
         else if (matches.length > 1) report.ambiguous++;
         else {
           row.newKey = ck;
-          const addr = { address: clean(raw.address), city: clean(raw.city), province: clean(raw.province),
-            postal_code: clean(raw.postal_code), country: clean(raw.country) };
-          const hasAddr = Object.values(addr).some(Boolean);
-          const known = newCompanies.get(ck);
-          if (!known) newCompanies.set(ck, { name: company, ...addr, hasAddr });
-          else if (!known.hasAddr && hasAddr) Object.assign(known, addr, { hasAddr });
+          addNewCompany(newCompanies, ck, company, raw);
         }
       }
       keep.push(row);

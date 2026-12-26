@@ -18,4 +18,6 @@ r.put('/me/home', requireAuth, c.setHome);
 r.post('/me/phone-steps', requireAuth, c.emailPhoneSteps);
 r.put('/me/phone-tip', requireAuth, c.dismissPhoneTip);
 r.put('/me/drive-terms', requireAuth, c.acceptDriveTerms);
+r.get('/me/setup', requireAuth, c.setupStatus);
+r.put('/me/setup', requireAuth, c.saveSetup);
 export default r;

@@ -29,11 +29,12 @@ const HOW = [
 ];
 
 function Person({ c }) {
-  const name = [c.first_name, c.last_name].filter(Boolean).join(' ') || c.email || '(no name)';
+  const person = [c.first_name, c.last_name].filter(Boolean).join(' ') || c.email;
+  const name = person || c.company_name || '(no name)';
   return (
     <div className="list-item" style={{ display: 'block' }}>
       <div className="name">{name}</div>
-      <div className="small muted">{[c.title, c.company_name].filter(Boolean).join(' · ') || 'No company'}</div>
+      {(person || c.title) && <div className="small muted">{[c.title, c.company_name].filter(Boolean).join(' · ') || 'No company'}</div>}
       <div className="small muted">{[c.email, c.mobile && `Mobile ${c.mobile}`, c.phone && `Work ${c.phone}`].filter(Boolean).join(' · ')}</div>
       {(c.city || c.address) && <div className="small muted">{[c.address, c.city, c.province].filter(Boolean).join(', ')}</div>}
     </div>
@@ -64,7 +65,7 @@ export default function ImportContacts({ onClose, onImported }) {
       const res = readContactsFile(await file.arrayBuffer(), file.name);
       if (res.error) { setError(res.error); return; }
       setFileName(file.name); setTable(res.table); setMapping(res.mapping);
-      setAddCompanies(false); setStep('check');
+      setAddCompanies(false); setTier('tier2'); setStep('check');
     } catch {
       setError('That file couldn’t be read. Make sure it’s a contacts export (.csv or .vcf) and try again.');
     } finally { setBusy(false); }
@@ -79,7 +80,12 @@ export default function ImportContacts({ onClose, onImported }) {
     setReport(null);
     const t = setTimeout(() => {
       api.importContacts({ rows: contacts, dry_run: true })
-        .then((r) => { if (live) { setReport(r); setError(null); } })
+        .then((r) => {
+          if (!live) return;
+          setReport(r); setError(null);
+          // A list of companies with nobody named: adding them is the point.
+          if (r.company_only > 0 && r.imported === 0) { setAddCompanies(true); setTier('tier1'); }  // a customer list
+        })
         .catch((err) => { if (live) setError(err.message); });
     }, 300);
     return () => { live = false; clearTimeout(t); };
@@ -120,26 +126,30 @@ export default function ImportContacts({ onClose, onImported }) {
 
   if (step === 'done') {
     return (
-      <Drawer title="Contacts imported" sub="All done" onClose={onClose}>
-        <div className="alert ok" role="status"><IconCheck className="inline-icon" /> {plural(result.imported, 'contact', 'contacts')} added to your contact book.</div>
+      <Drawer title={result.imported === 0 && result.companies_created > 0 ? 'Customers added' : 'Contacts imported'} sub="All done" onClose={onClose}>
+        <div className="alert ok" role="status"><IconCheck className="inline-icon" /> {result.imported === 0 && result.companies_created > 0
+          ? `${plural(result.companies_created, 'company', 'companies')} added to your Customers.`
+          : `${plural(result.imported, 'contact', 'contacts')} added to your contact book.`}</div>
         <ul className="import-summary">
           {result.linked > 0 && <li>{plural(result.linked, 'person is', 'people are')} linked to customers you already had.</li>}
-          {result.companies_created > 0 && <li>{plural(result.companies_created, 'company was', 'companies were')} added to your Customers{result.linked_new ? `, with ${plural(result.linked_new, 'contact', 'contacts')}` : ''}.</li>}
+          {result.companies_created > 0 && result.imported > 0 && <li>{plural(result.companies_created, 'company was', 'companies were')} added to your Customers{result.linked_new ? `, with ${plural(result.linked_new, 'contact', 'contacts')}` : ''}.</li>}
           {result.placing_on_map > 0 && <li>We&rsquo;re putting {plural(result.placing_on_map, 'new customer', 'new customers')} on your map now. It takes a few minutes; you can keep working.</li>}
           {result.companies_created > result.placing_on_map && <li>{plural(result.companies_created - result.placing_on_map, 'new customer has', 'new customers have')} no street address or postal code, so {result.companies_created - result.placing_on_map === 1 ? 'it isn\u2019t' : 'they aren\u2019t'} on the map yet. Open {result.companies_created - result.placing_on_map === 1 ? 'it' : 'one'} in Customers and add the address to place it.</li>}
           {result.duplicates > 0 && <li>{plural(result.duplicates, 'contact was', 'contacts were')} already in your book and left as they were.</li>}
         </ul>
-        <button className="btn primary block" onClick={onClose}>See my contacts</button>
+        <button className="btn primary block" onClick={onClose}>{result.imported === 0 ? 'Done' : 'See my contacts'}</button>
       </Drawer>
     );
   }
 
   const base = table.headers;
-  const ready = report && !tooMany && report.imported > 0;
+  const newCompanies = addCompanies ? report?.companies_new || 0 : 0;
+  const ready = report && !tooMany && (report.imported > 0 || newCompanies > 0);
+  const companyList = report && report.imported === 0 && report.company_only > 0;
   return (
-    <Drawer title="Check your contacts" sub="Step 2 of 2 · Nothing is saved yet" onClose={onClose}>
+    <Drawer title={companyList ? 'Check your list' : 'Check your contacts'} sub="Step 2 of 2 · Nothing is saved yet" onClose={onClose}>
       <p style={{ marginTop: 0 }}>
-        <b>{plural(contacts.length, 'contact', 'contacts')}</b> found in <span className="name">{fileName}</span>
+        <b>{companyList ? plural(contacts.length, 'row', 'rows') : plural(contacts.length, 'contact', 'contacts')}</b> found in <span className="name">{fileName}</span>
         {table.source !== 'spreadsheet' && <span className="muted"> ({table.source})</span>}.
       </p>
       {table.source === 'LinkedIn' && <p className="small muted">LinkedIn only shares email addresses for people who allow it, so some will have none.</p>}
@@ -169,7 +179,9 @@ export default function ImportContacts({ onClose, onImported }) {
         {!report && !tooMany && !error && <p className="muted">Checking against your contacts&hellip;</p>}
         {report && (
           <ul className="import-summary">
-            <li><b>{plural(report.imported, 'new contact', 'new contacts')}</b> will be added.</li>
+            {companyList
+              ? <li>This looks like a <b>company list</b> with no people named. {report.companies_new > 0 ? <><b>{plural(report.companies_new, 'company', 'companies')}</b> can be added to your Customers.</> : 'You already have all of them in Customers.'}</li>
+              : <li><b>{plural(report.imported, 'new contact', 'new contacts')}</b> will be added.</li>}
             {report.linked > 0 && <li><IconLink className="inline-icon" /> {plural(report.linked, 'works', 'work')} at your customers and will be linked to them.</li>}
             {report.duplicates > 0 && <li>{plural(report.duplicates, 'is', 'are')} already in your contacts and will be skipped. Nothing you&rsquo;ve entered is changed.</li>}
             {report.empty > 0 && <li>{plural(report.empty, 'row has', 'rows have')} no name, email or phone and will be skipped.</li>}
@@ -180,7 +192,7 @@ export default function ImportContacts({ onClose, onImported }) {
           <div className="card" style={{ marginTop: 10 }}>
             <label className="agree">
               <input type="checkbox" checked={addCompanies} onChange={(e) => setAddCompanies(e.target.checked)} />
-              <span>Also add their <b>{plural(report.companies_new, 'company', 'companies')}</b> to my Customers</span>
+              <span>{companyList ? 'Add these' : 'Also add their'} <b>{plural(report.companies_new, 'company', 'companies')}</b> to my Customers</span>
             </label>
             {addCompanies && (
               <div className="field" style={{ marginTop: 10 }}>
@@ -191,7 +203,7 @@ export default function ImportContacts({ onClose, onImported }) {
               </div>
             )}
             <p className="small muted" style={{ marginBottom: 0 }}>
-              Leave this off to keep them in Contacts only. Companies with a street address or postal code go on your map.
+              {companyList ? '' : 'Leave this off to keep them in Contacts only. '}Companies with a street address or postal code go on your map.
             </p>
           </div>
         )}
@@ -199,7 +211,9 @@ export default function ImportContacts({ onClose, onImported }) {
 
       <div className="list" style={{ marginTop: 16 }}>
         <button className="btn primary block" disabled={!ready || busy} onClick={go}>
-          {busy ? 'Importing…' : report ? `Import ${plural(report.imported, 'contact', 'contacts')}` : 'Import'}
+          {busy ? 'Importing…' : !report ? 'Import'
+            : companyList ? `Add ${plural(report.companies_new, 'company', 'companies')}`
+            : `Import ${plural(report.imported, 'contact', 'contacts')}`}
         </button>
         <button className="btn ghost block" disabled={busy} onClick={() => { setStep('pick'); setError(null); }}>Choose a different file</button>
       </div>
