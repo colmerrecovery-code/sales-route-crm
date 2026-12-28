@@ -7,7 +7,7 @@ import { query } from '../config/db.js';
 import { sendMail } from './mail.js';
 import { aiReady, coachNote } from './ai.js';
 
-export const TIPS_CONSENT = 'I agree that GoMichi may email me each weekday during my free test: coaching based on how I am using the app, and a short check-in on how it is going. I can unsubscribe any time.';
+export const TIPS_CONSENT = 'Send me a short weekday coaching email during my free test, based on how I use the app. I can unsubscribe any time.';
 
 export const LESSONS = [
   { title: 'Put your first customers in', minutes: 10, steps: [

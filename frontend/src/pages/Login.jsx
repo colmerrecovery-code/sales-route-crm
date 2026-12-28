@@ -87,7 +87,8 @@ export default function Login({ onLogin, initialMode, banner, initialEmail, viaI
         {offer && (
           <div className="offer">
             <b>Christmas Special: 20 free tester spots</b>
-            <span>30 days free from January 4. No credit card. Sign up by December 31.</span>
+            <span><b>Start using it today.</b> Your 30 free days don&rsquo;t begin until January 4.</span>
+            <span>No credit card. Sign up by December 31.</span>
             <span>3 more months free when you send feedback and subscribe.</span>
           </div>
         )}
@@ -122,7 +123,7 @@ export default function Login({ onLogin, initialMode, banner, initialEmail, viaI
           {mode === 'register' && needsTips && (
             <label className="agree">
               <input type="checkbox" checked={form.tips} onChange={set('tips')} />
-              <span>I agree that GoMichi may email me each weekday during my free test: coaching based on how I am using the app, and a short check-in on how it is going. I can unsubscribe any time.</span>
+              <span>Send me a short weekday coaching email during my free test, based on how I use the app. I can unsubscribe any time.</span>
             </label>
           )}
           {(mode === 'login' || mode === 'register') && (

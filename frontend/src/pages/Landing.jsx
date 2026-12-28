@@ -275,12 +275,13 @@ export default function Landing({ currency }) {
         <div className="lp-hero-txt">
           {xmas && <div className="lp-offer">20 free tester spots &middot; Sign up by December 31</div>}
           <h1>The app that plans your day on the road, so you can sell more.</h1>
-          <p>Routes, follow-ups, receipts and mileage, all on your phone. Built by a sales rep with 30 years on the road, for everyone who makes a living driving from one customer to the next.</p>
+          <p>Routes, follow-ups, receipts and mileage, all on your phone. Built by someone who spent most of his career in sales, for everyone who makes a living driving from one customer to the next.</p>
+          {xmas && <p className="lp-now"><b>Start using it today.</b> Your 30 free days don&rsquo;t begin until January 4.</p>}
           <div className="lp-ctas">
             <Link to="/signup" className="lp-btn lp-btn-big">{xmas ? 'Claim your free 30 days' : beta ? 'Try it free: beta testers wanted' : `Start now: ${solo} a month`}</Link>
             <a href="#savings" className="lp-btn lp-btn-ghost">How many hours will I save?</a>
           </div>
-          <p className="lp-small">{xmas ? '30 days free from January 4. No credit card needed.' : beta ? 'Free during the beta. No credit card needed.' : 'Cancel any time.'} Works on any phone, no app store needed.</p>
+          <p className="lp-small">{xmas ? 'No credit card needed.' : beta ? 'Free during the beta. No credit card needed.' : 'Cancel any time.'} Works on any phone, no app store needed.</p>
         </div>
         <img className="lp-hero-shot" src="/landing/today.jpg" alt="The GoMichi Today page on a phone" />
       </section>
