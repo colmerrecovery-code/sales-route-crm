@@ -10,6 +10,7 @@ import { FollowUpRow, EmailWriter, WhenChips, emailTargetFor } from '../componen
 import { IconCheck, IconClock, IconFlame, IconMail, IconNav, IconPhone, IconRefresh, IconRoute } from '../components/Icons.jsx';
 import { DRIVING_MODE } from '../services/features.js';
 import { navUrl, routeUrl, routeCount } from '../services/nav.js';
+import Nearby from '../components/Nearby.jsx';
 
 export default function Dashboard({ user, onSignOut, onUserChange }) {
   const [account, setAccount] = useState(false);
@@ -122,6 +123,13 @@ export default function Dashboard({ user, onSignOut, onUserChange }) {
 
   /* Ticking a stop off from here, rather than making him open the trip to do
      it. Same call the trip page makes. */
+  /* A customer who cancels: the stop is struck through and a reminder to
+     rebook is set for tomorrow. */
+  const cancelStop = async (stop, cancelled) => {
+    setBusyStop(stop.id);
+    try { await api.updateStop(todayRoute.trip.id, stop.id, { cancelled, today: localDay() }); await loadTrips(); loadFollowUps(); }
+    finally { setBusyStop(null); }
+  };
   const markVisited = async (stop) => {
     setBusyStop(stop.id);
     // Visited now logs a visit on the customer too, so the tiles move with it.
@@ -136,7 +144,8 @@ export default function Dashboard({ user, onSignOut, onUserChange }) {
 
   /* Today's visits, and the one he is driving to next: the first stop of the
      day that isn't ticked off. Breaks are shown but are never "next". */
-  const dayStops = todayRoute?.stops.filter((s) => s.kind === 'customer') || [];
+  const dayStops = todayRoute?.stops.filter((s) => s.kind === 'customer' && !s.cancelled) || [];
+  const cancelledToday = todayRoute?.stops.filter((s) => s.cancelled).length || 0;
   const nextStop = dayStops.find((s) => !s.visited) || null;
   const doneToday = dayStops.filter((s) => s.visited).length;
   const kmToday = (todayRoute?.stops || []).reduce((a, s) => a + (s.leg_distance_m || 0) + (s.return_distance_m || 0), 0);
@@ -175,6 +184,8 @@ export default function Dashboard({ user, onSignOut, onUserChange }) {
           </div>
         </div>
       )}
+
+      <Nearby route={todayRoute} user={user} onAdded={loadTrips} />
 
       {todayRoute && (
         <div className="card" style={{ marginBottom: 14 }}>
@@ -219,10 +230,11 @@ export default function Dashboard({ user, onSignOut, onUserChange }) {
               <button className="btn sm good" disabled={busyStop === nextStop.id} onClick={() => markVisited(nextStop)}>
                 <IconCheck />{busyStop === nextStop.id ? 'Saving\u2026' : 'Visited'}
               </button>
+              <button className="btn sm ghost" disabled={busyStop === nextStop.id} onClick={() => cancelStop(nextStop, true)}>Cancelled</button>
             </div>
           ) : (
             <p className="good" style={{ margin: '0 0 6px' }}>
-              <IconCheck /> Day done &mdash; all {dayStops.length} visited.
+              Day done &mdash; {dayStops.length ? `all ${dayStops.length} visited` : 'nothing left to visit'}{cancelledToday ? `, ${cancelledToday} cancelled` : ''}.
             </p>
           )}
 
@@ -233,14 +245,16 @@ export default function Dashboard({ user, onSignOut, onUserChange }) {
               <div className="small muted">{s.break_label || s.break_kind?.replace('_', ' ')} &middot; {s.duration_min} min</div>
             </div>
           ) : (
-            <div key={s.id} className="li-row" style={{ display: 'flex', gap: 10, alignItems: 'center', opacity: s.visited ? 0.55 : 1 }}>
+            <div key={s.id} className="li-row" style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', opacity: s.visited || s.cancelled ? 0.55 : 1 }}>
               <span className="small muted num" style={{ width: 62, flex: '0 0 62px' }}>{s.visited ? '\u2713 ' : ''}{fmtTime(s.planned_arrival) || '\u2014'}</span>
               <span className="hide-mobile"><Code>{s.company_code}</Code></span>
-              <div style={{ minWidth: 0, flex: 1 }}>
-                <div className="name" style={{ textDecoration: s.visited ? 'line-through' : 'none' }}>{s.company_name}</div>
-                <div className="small muted">{s.city}</div>
+              <div style={{ minWidth: 0, flex: '1 1 160px' }}>
+                <div className="name" style={{ textDecoration: s.visited || s.cancelled ? 'line-through' : 'none' }}>{s.company_name}</div>
+                <div className="small muted">{s.cancelled ? 'Cancelled \u00b7 rebook reminder set' : s.city}</div>
               </div>
-              {!s.visited && (
+              {s.cancelled && <button className="btn sm ghost" disabled={busyStop === s.id} onClick={() => cancelStop(s, false)}>Undo</button>}
+              {!s.visited && !s.cancelled && <button className="btn sm ghost" disabled={busyStop === s.id} onClick={() => cancelStop(s, true)}>Cancelled</button>}
+              {!s.visited && !s.cancelled && (
                 <button className="btn sm ghost" disabled={busyStop === s.id} onClick={() => markVisited(s)}>
                   <IconCheck />{busyStop === s.id ? '\u2026' : 'Visited'}
                 </button>

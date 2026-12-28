@@ -14,7 +14,7 @@ export const navUrl = (lat, lng) => `${G}&destination=${lat},${lng}`;
 
 /** The day's stops still to visit, in order, as one Google Maps route (or null). */
 export function routeUrl(stops) {
-  const left = (stops || []).filter((s) => s.kind !== 'break' && s.lat != null && !s.visited).slice(0, 9);
+  const left = (stops || []).filter((s) => s.kind !== 'break' && s.lat != null && !s.visited && !s.cancelled).slice(0, 9);
   if (!left.length) return null;
   const dest = left[left.length - 1];
   const via = left.slice(0, -1).map(at).join('|');
@@ -22,4 +22,4 @@ export function routeUrl(stops) {
 }
 
 /** How many stops routeUrl will hand over (Google's limit is 9). */
-export const routeCount = (stops) => Math.min(9, (stops || []).filter((s) => s.kind !== 'break' && s.lat != null && !s.visited).length);
+export const routeCount = (stops) => Math.min(9, (stops || []).filter((s) => s.kind !== 'break' && s.lat != null && !s.visited && !s.cancelled).length);

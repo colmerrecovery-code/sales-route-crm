@@ -314,7 +314,7 @@ r.get('/overview', async (req, res) => {
       (SELECT count(*) FROM follow_ups f WHERE f.owner_id = mem.id AND f.done_at::date BETWEEN $2 AND $3)::int AS followups_done,
       (SELECT count(*) FROM follow_ups f WHERE f.owner_id = mem.id AND f.done_at IS NULL AND f.due_on < $4)::int AS followups_overdue,
       (SELECT count(*) FROM trip_stops s JOIN road_trips t ON t.id = s.trip_id
-        WHERE t.owner_id = mem.id AND s.kind='customer' AND (t.start_date + (s.day_number - 1)) BETWEEN $2 AND $3)::int AS stops_planned,
+        WHERE t.owner_id = mem.id AND s.kind='customer' AND NOT s.cancelled AND (t.start_date + (s.day_number - 1)) BETWEEN $2 AND $3)::int AS stops_planned,
       (SELECT count(*) FROM trip_stops s JOIN road_trips t ON t.id = s.trip_id
         WHERE t.owner_id = mem.id AND s.kind='customer' AND s.visited AND (t.start_date + (s.day_number - 1)) BETWEEN $2 AND $3)::int AS stops_visited,
       (SELECT COALESCE(sum(GREATEST(ml.end_km - ml.start_km - ml.personal_km, 0)), 0) FROM mileage_logs ml
@@ -333,6 +333,30 @@ r.get('/overview', async (req, res) => {
   res.json({ from, to, people: rows, approvals_waiting: pend.expenses + pend.mileage });
 });
 
+/* Customers nobody has covered: never contacted, or past their visit date.
+   Each with whoever on the team has it. */
+r.get('/uncovered', async (req, res) => {
+  const m = await membership(req.user.id);
+  if (!leads(m)) return fail(res, 403, 'Only the owner and managers see the team dashboard.');
+  const today = isDate.safeParse(req.query.today);
+  if (!today.success) return fail(res, 400, 'Pick a date.');
+  const { rows } = await query(`
+    WITH un AS (
+      SELECT c.id, c.name, c.city, u.full_name AS rep, to_char(cu.last_contact_at, 'YYYY-MM-DD') AS last_contact,
+             to_char(cu.next_touch_due, 'YYYY-MM-DD') AS due_on,
+             CASE WHEN cu.last_contact_at IS NULL THEN 'never' ELSE 'overdue' END AS why
+        FROM team_members tm
+        JOIN users u ON u.id = tm.user_id
+        JOIN companies c ON c.owner_id = tm.user_id
+        LEFT JOIN customers cu ON cu.company_id = c.id
+       WHERE tm.team_id = $1 AND (cu.last_contact_at IS NULL OR cu.next_touch_due <= $2::date)
+    )
+    SELECT un.*, (count(*) FILTER (WHERE why='never') OVER ())::int AS never_total,
+                 (count(*) FILTER (WHERE why='overdue') OVER ())::int AS overdue_total
+      FROM un ORDER BY (why = 'never'), due_on, name LIMIT 200`, [m.team_id, today.data]);
+  res.json({ customers: rows, overdue: rows[0]?.overdue_total || 0, never: rows[0]?.never_total || 0 });
+});
+
 /* One person's activity: their calls, visits and notes, their route stops,
    and their kilometres, for the dates picked. */
 r.get('/members/:id/activity', async (req, res) => {
@@ -348,7 +372,7 @@ r.get('/members/:id/activity', async (req, res) => {
     query(`SELECT i.id, i.kind, i.occurred_at, i.summary, i.outcome, c.name AS company, c.city
              FROM interactions i JOIN companies c ON c.id = i.company_id
             WHERE i.user_id=$1 AND i.occurred_at::date BETWEEN $2 AND $3 ORDER BY i.occurred_at DESC LIMIT 500`, [id, from, to]),
-    query(`SELECT s.id, (t.start_date + (s.day_number - 1)) AS day, s.planned_arrival, s.visited, t.name AS trip,
+    query(`SELECT s.id, (t.start_date + (s.day_number - 1)) AS day, s.planned_arrival, s.visited, s.cancelled, t.name AS trip,
                   c.name AS company, c.city
              FROM trip_stops s JOIN road_trips t ON t.id = s.trip_id JOIN companies c ON c.id = s.company_id
             WHERE t.owner_id=$1 AND s.kind='customer' AND (t.start_date + (s.day_number - 1)) BETWEEN $2 AND $3

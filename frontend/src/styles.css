@@ -218,6 +218,8 @@ tr.clickable:hover td { background: var(--card-2); }
 .login { min-height: 100%; display: grid; place-items: center; padding: 20px; background: radial-gradient(circle at 20% 10%, rgba(25,181,184,.12), transparent 40%), radial-gradient(circle at 90% 90%, rgba(244,96,42,.10), transparent 40%), var(--bg); }
 .login .card { width: min(420px, 100%); padding: 26px; }
 .login h1 { margin: 4px 0 2px; }
+.login .offer { border: 2px solid #FF7A1A; border-radius: var(--r-sm); padding: 10px 12px; margin-bottom: 14px; font-size: 14px; line-height: 1.45; }
+.login .offer > * { display: block; }
 .logo { width: 40px; height: 40px; border-radius: 12px; background: transparent; display: grid; place-items: center; }
 .logo svg { width: 22px; height: 22px; }
 
@@ -648,3 +650,16 @@ html[data-theme="light"] .logo-on-dark { display: none !important; }
 .beta-admin td a { word-break: break-all; }
 @media (max-width: 560px) { .beta-admin th, .beta-admin td { padding: 8px 4px; font-size: 13px; } }
 .beta-admin a[href^="tel:"] { white-space: nowrap; word-break: normal; }
+
+/* Nearby customers */
+.nearby-big { min-height: 56px; font-size: 16px; }
+.nearby-offer { border: 2px solid var(--cyan); }
+.nearby-list { max-height: 46vh; overflow-y: auto; }
+.nearby-row { display: flex; gap: 12px; align-items: center; min-height: 56px; padding: 8px 6px; border-top: 1px solid var(--line); cursor: pointer; }
+.nearby-row input { width: 24px; height: 24px; flex: 0 0 24px; }
+.nearby-row.on { background: var(--cyan-dim); border-radius: var(--r-sm); }
+.nearby-plan { padding-left: 22px; }
+.nearby-plan li { margin-bottom: 8px; }
+.stop.cancelled { opacity: .55; }
+.stop.cancelled .name { text-decoration: line-through; }
+.stop .actions { flex-wrap: wrap; }

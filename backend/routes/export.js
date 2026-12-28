@@ -98,7 +98,7 @@ r.get('/trips.csv', async (req, res) => {
             coalesce(b.label, initcap(replace(b.kind::text, '_', ' '))) AS break_label,
             to_char(s.planned_arrival AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI') AS arrive,
             to_char(s.planned_depart AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI') AS depart,
-            s.duration_min, s.visited, s.notes
+            s.duration_min, s.visited, s.cancelled, s.notes
        FROM road_trips t
        LEFT JOIN trip_stops s ON s.trip_id = t.id
        LEFT JOIN companies co ON co.id = s.company_id
@@ -111,7 +111,7 @@ r.get('/trips.csv', async (req, res) => {
     rows.map((s) => [s.name, s.status?.replace('_', ' '), s.start_date, s.end_date, s.day_number, s.sequence,
       s.kind === 'break' ? `Break: ${s.break_label || 'break'}` : s.kind ? 'Customer' : '',
       s.company_code, s.company, s.address, s.city, s.arrive, s.depart, s.duration_min,
-      s.kind ? (s.visited ? 'Yes' : 'No') : '', s.notes]));
+      s.kind ? (s.visited ? 'Yes' : s.cancelled ? 'Cancelled' : 'No') : '', s.notes]));
 });
 
 r.get('/follow-ups.csv', async (req, res) => {

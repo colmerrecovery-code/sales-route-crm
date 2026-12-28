@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { api, fmtKm, fmtDur, fmtTime, fmtDate, fmtClock, provinceParam } from '../services/api.js';
+import { api, fmtKm, fmtDur, fmtTime, fmtDate, fmtClock, provinceParam, localDay } from '../services/api.js';
 import CrmMap from '../components/CrmMap.jsx';
 import { Code, Tier } from '../components/Badges.jsx';
 import { IconRefresh, IconNav, IconCheck, IconPlus, IconPhone } from '../components/Icons.jsx';
 import { navUrl, routeUrl } from '../services/nav.js';
+import Nearby from '../components/Nearby.jsx';
+import { todayISO } from '../services/today.js';
 
 export default function TripBuilder({ user }) {
   const { id } = useParams();
@@ -36,14 +38,14 @@ export default function TripBuilder({ user }) {
      visits should never mean scrolling past Alberta. */
   useEffect(() => { load(); api.companiesForMap({ provinces: provinceParam('territory') }).then(setCandidates); }, [id]);
 
-  const customerStops = useMemo(() => trip?.stops.filter((s) => s.kind === 'customer') || [], [trip]);
+  const customerStops = useMemo(() => trip?.stops.filter((s) => s.kind === 'customer' && !s.cancelled) || [], [trip]);
   const days = useMemo(() => {
     const m = new Map();
     for (const s of trip?.stops || []) { if (!m.has(s.day_number)) m.set(s.day_number, []); m.get(s.day_number).push(s); }
     return [...m.entries()].sort((a, b) => a[0] - b[0]);
   }, [trip]);
   const start = trip?.start_lat != null ? { lat: trip.start_lat, lng: trip.start_lng } : (user.home_lat != null ? { lat: user.home_lat, lng: user.home_lng } : null);
-  const inTrip = new Set(customerStops.map((s) => s.company_id));
+  const inTrip = new Set((trip?.stops || []).map((s) => s.company_id));
   const visited = customerStops.filter((s) => s.visited).length;
 
   async function act(fn, okMsg) {
@@ -359,6 +361,12 @@ export default function TripBuilder({ user }) {
         </div>
       )}
 
+      {(() => {
+        const n = Math.round((Date.parse(todayISO()) - Date.parse(String(trip.start_date).slice(0, 10))) / 86400000) + 1;
+        const found = days.find(([d]) => d === n);
+        return found ? <Nearby route={{ trip, day: n, stops: found[1] }} user={user} onAdded={load} /> : null;
+      })()}
+
       <div className="trip-layout">
         <div className="list">
           <div className="card trip-map">
@@ -456,12 +464,12 @@ export default function TripBuilder({ user }) {
             // Every drive of the day, the one home (or to tonight's hotel) included.
             const dist = stops.reduce((a, s) => a + (s.leg_distance_m || 0) + (s.return_distance_m || 0), 0);
             const dur = stops.reduce((a, s) => a + (s.leg_duration_s || 0) + (s.return_duration_s || 0), 0);
-            const unsched = stops.filter((s) => s.kind === 'customer' && !s.planned_arrival).length;
+            const unsched = stops.filter((s) => s.kind === 'customer' && !s.cancelled && !s.planned_arrival).length;
             return (
               <div key={day}>
                 <div className="day">
                   <h2>Day {day} <span className="muted" style={{ fontWeight: 500 }}>· {dayDate(day)}</span></h2>
-                  <span className="meta">{stops.filter((s) => s.kind === 'customer').length} visits · {fmtKm(dist)} · {fmtDur(dur)}</span>
+                  <span className="meta">{stops.filter((s) => s.kind === 'customer' && !s.cancelled).length} visits · {fmtKm(dist)} · {fmtDur(dur)}</span>
                   {unsched > 0 && <span className="meta" style={{ color: 'var(--amber)' }}>{unsched} unscheduled</span>}
                   <span style={{ flex: 1 }} />
                   <button className="btn sm" onClick={() => { setAddToDay(day); setPanel('add'); }}><IconPlus />Add stop</button>
@@ -502,8 +510,8 @@ export default function TripBuilder({ user }) {
                     <div className="t">{fmtTime(s.planned_arrival)}</div>
                   </div>
                 ) : (
-                  <div key={s.id} className={`stop ${s.visited ? 'visited' : ''}`}>
-                    <div className="marker">{s.visited ? '✓' : stops.slice(0, i).filter((x) => x.kind === 'customer').length + 1}</div>
+                  <div key={s.id} className={`stop ${s.visited ? 'visited' : ''} ${s.cancelled ? 'cancelled' : ''}`}>
+                    <div className="marker">{s.visited ? '✓' : s.cancelled ? '✕' : stops.slice(0, i).filter((x) => x.kind === 'customer' && !x.cancelled).length + 1}</div>
                     <div style={{ minWidth: 0 }}>
                       <div className="name">{s.company_name} <span className="code" style={{ fontSize: 10, padding: '2px 6px' }}>{s.company_code}</span></div>
                       <div className="sub">
@@ -522,8 +530,12 @@ export default function TripBuilder({ user }) {
                       {s.leg_distance_m != null && <div className="leg">↳ {fmtKm(s.leg_distance_m)} · {fmtDur(s.leg_duration_s)} from previous</div>}
                       {s.return_distance_m != null && <div className="leg">↳ then {fmtKm(s.return_distance_m)} · {fmtDur(s.return_duration_s)} to finish the day</div>}
                     </div>
-                    <div className="t">{fmtTime(s.planned_arrival) || <span className="small muted" title="Not scheduled — recalculate the day, or move it">no time</span>}</div>
+                    <div className="t">{fmtTime(s.planned_arrival) || <span className="small muted" title="Not scheduled — recalculate the day, or move it">{s.cancelled ? 'cancelled' : 'no time'}</span>}</div>
                     <div className="actions">
+                      {s.cancelled ? (
+                        <button className="btn sm" disabled={busy} onClick={() => act(() => api.updateStop(id, s.id, { cancelled: false }))}>Undo cancel</button>
+                      ) : (<>
+                      {!s.visited && <button className="btn sm ghost" disabled={busy} onClick={() => act(() => api.updateStop(id, s.id, { cancelled: true, today: localDay() }), `${s.company_name} marked cancelled. A reminder to rebook is set for tomorrow.`)}>Cancelled</button>}
                       <button className={`btn sm ${s.visited ? '' : 'good'}`} onClick={() => act(() => api.updateStop(id, s.id, { visited: !s.visited }))}><IconCheck />{s.visited ? 'Undo' : 'Visited'}</button>
                       {s.lat != null && <a className="btn sm" href={navUrl(s.lat, s.lng)} target="_blank" rel="noreferrer"><IconNav />Go</a>}
                       {!s.planned_arrival && (
@@ -538,6 +550,7 @@ export default function TripBuilder({ user }) {
                         </select>
                       )}
                       <button className="btn sm ghost" onClick={() => act(() => api.removeStop(id, s.id))}>Remove</button>
+                      </>)}
                     </div>
                   </div>
                 ))}

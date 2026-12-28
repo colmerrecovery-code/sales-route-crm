@@ -224,11 +224,38 @@ function Dashboard({ t }) {
               </button>
             ))}
           </div>
+          <Uncovered />
           <p className="small muted">Stops = customers visited out of those planned on their road trips. Personal kilometres are never shown day by day.</p>
         </>
       )}
       {open && <Activity person={open} from={from} to={to} onClose={() => setOpen(null)} />}
     </>
+  );
+}
+/* Customers nobody has covered, today: overdue first, then never contacted. */
+function Uncovered() {
+  const [d, setD] = useState(null);
+  const [err, setErr] = useState(null);
+  const [all, setAll] = useState(false);
+  useEffect(() => { api.teamUncovered(ymd(new Date())).then(setD).catch((e) => setErr(e.message)); }, []);
+  if (err) return <div className="alert">{err}</div>;
+  if (!d) return null;
+  const rows = all ? d.customers : d.customers.slice(0, 10);
+  return (
+    <div className="card" style={{ margin: '14px 0' }}>
+      <h2 style={{ margin: '0 0 4px' }}>Not covered</h2>
+      <p className="small muted" style={{ marginTop: 0 }}>{d.overdue} overdue for a visit &middot; {d.never} never contacted. As of today.</p>
+      {!d.customers.length && <p className="good">Everyone is covered.</p>}
+      {rows.map((c) => (
+        <div key={c.id} className="li-row">
+          <span className={'pill ' + (c.why === 'overdue' ? 'red' : 'amber')}>{c.why === 'overdue' ? 'Overdue' : 'Never'}</span>
+          <div><b>{c.name}</b><div className="small muted">{[c.city, c.why === 'overdue' ? `due ${dateWord(c.due_on)}` : 'no contact logged'].filter(Boolean).join(' \u00b7 ')}</div></div>
+          <span className="small">{c.rep}</span>
+        </div>
+      ))}
+      {d.customers.length > 10 && <button className="btn ghost block" style={{ marginTop: 8 }} onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show ${d.customers.length} of them`}</button>}
+      {d.overdue + d.never > d.customers.length && all && <p className="small muted">Showing the first {d.customers.length}.</p>}
+    </div>
   );
 }
 const Stat = ({ label, v, bad }) => (
@@ -263,8 +290,8 @@ function Activity({ person, from, to, onClose }) {
             <h3>Route stops ({a.stops.length})</h3>
             {a.stops.length ? <div className="list">{a.stops.map(x => (
               <div key={x.id} className="list-item team-touch">
-                <div>{x.visited ? '\u2713 ' : ''}<b>{x.company}</b>{x.city ? `, ${x.city}` : ''}</div>
-                <div className="small muted">{dateWord(x.day)}{x.planned_arrival ? ` at ${timeWord(x.planned_arrival)}` : ''} &middot; {x.trip} &middot; {x.visited ? 'Visited' : 'Not visited yet'}</div>
+                <div>{x.visited ? '\u2713 ' : x.cancelled ? '\u2715 ' : ''}<b>{x.company}</b>{x.city ? `, ${x.city}` : ''}</div>
+                <div className="small muted">{dateWord(x.day)}{x.planned_arrival ? ` at ${timeWord(x.planned_arrival)}` : ''} &middot; {x.trip} &middot; {x.visited ? 'Visited' : x.cancelled ? 'Cancelled by customer' : 'Not visited yet'}</div>
               </div>))}</div> : <p className="small muted">No route stops planned for these dates.</p>}
 
             <h3>Follow-ups</h3>

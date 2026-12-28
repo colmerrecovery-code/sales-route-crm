@@ -210,7 +210,38 @@ async function syncVisit(ownerId, tripId, stopId, visited) {
   }
 }
 
+/* A cancelled visit stays on the day, without a time or a drive, and leaves a
+   reminder to rebook. Undo takes the reminder away again if it's still open. */
+async function syncCancel(ownerId, tripId, stopId, cancelled, today) {
+  const { rows: [st] } = await query(
+    `SELECT s.id, s.company_id, s.cancelled, s.cancel_follow_up_id, s.visited, c.name
+       FROM trip_stops s JOIN road_trips t ON t.id = s.trip_id JOIN companies c ON c.id = s.company_id
+      WHERE s.id=$1 AND s.trip_id=$2 AND t.owner_id=$3 AND s.kind='customer'`, [stopId, tripId, ownerId]);
+  if (!st || st.visited || st.cancelled === cancelled) return;
+  if (cancelled) {
+    const { rows: [f] } = await query(
+      `INSERT INTO follow_ups (owner_id, company_id, company_name, due_on, note)
+       VALUES ($1,$2,$3, COALESCE($4::date, CURRENT_DATE) + 1, 'Rebook the cancelled visit') RETURNING id`,
+      [ownerId, st.company_id, st.name, today || null]);
+    await query(
+      `UPDATE trip_stops SET cancelled=true, cancel_follow_up_id=$2, planned_arrival=NULL, planned_depart=NULL,
+              leg_distance_m=NULL, leg_duration_s=NULL, return_distance_m=NULL, return_duration_s=NULL WHERE id=$1`,
+      [st.id, f.id]);
+  } else {
+    if (st.cancel_follow_up_id) await query('DELETE FROM follow_ups WHERE id=$1 AND owner_id=$2 AND done_at IS NULL', [st.cancel_follow_up_id, ownerId]);
+    await query('UPDATE trip_stops SET cancelled=false, cancel_follow_up_id=NULL WHERE id=$1', [st.id]);
+  }
+  await query(TOTALS_SQL, [tripId]);
+}
+
 export async function updateStop(ownerId, tripId, stopId, d) {
+  if ('cancelled' in d) {
+    await syncCancel(ownerId, tripId, stopId, !!d.cancelled, d.today);
+    const { rows } = await query(
+      `SELECT s.* FROM trip_stops s JOIN road_trips t ON t.id=s.trip_id WHERE s.id=$1 AND s.trip_id=$2 AND t.owner_id=$3`,
+      [stopId, tripId, ownerId]);
+    return rows[0] || null;
+  }
   if ('visited' in d) await syncVisit(ownerId, tripId, stopId, !!d.visited);
   const fields = ['duration_min', 'visited', 'notes'];
   const sets = []; const params = [ownerId, tripId, stopId];
@@ -237,7 +268,7 @@ export async function updateStop(ownerId, tripId, stopId, d) {
 /* The trip's total: every leg plus every day's drive home. Build route and
    Recalculate both use this, so the number means the same thing after
    either one. */
-const TOTALS_SQL = `
+export const TOTALS_SQL = `
   UPDATE road_trips SET
     total_distance_m = (SELECT coalesce(sum(coalesce(leg_distance_m,0) + coalesce(return_distance_m,0)),0)::int FROM trip_stops WHERE trip_id=$1),
     total_duration_s = (SELECT coalesce(sum(coalesce(leg_duration_s,0) + coalesce(return_duration_s,0)),0)::int FROM trip_stops WHERE trip_id=$1)
@@ -246,7 +277,11 @@ const TOTALS_SQL = `
 /** Replace all stops with a freshly scheduled list (inside a transaction). */
 export async function replaceStops(ownerId, tripId, scheduled, totals) {
   return withTransaction(async (c) => {
-    await c.query('DELETE FROM trip_stops WHERE trip_id=$1', [tripId]);
+    await c.query('DELETE FROM trip_stops WHERE trip_id=$1 AND NOT cancelled', [tripId]);
+    // Cancelled visits move out of the way of the new numbering.
+    await c.query(
+      `UPDATE trip_stops SET sequence = sequence + (SELECT coalesce(max(sequence),0) + 1000 FROM trip_stops WHERE trip_id=$1)
+        WHERE trip_id=$1 AND sequence < 1000`, [tripId]);
     for (const s of scheduled) {
       await c.query(
         `INSERT INTO trip_stops (trip_id, day_number, sequence, kind, company_id, break_id, planned_arrival, planned_depart,
@@ -278,12 +313,13 @@ export async function replaceDayStops(ownerId, tripId, day, rows) {
       await c.query(
         `INSERT INTO trip_stops (trip_id, day_number, sequence, kind, company_id, break_id, planned_arrival, planned_depart,
                                  duration_min, leg_distance_m, leg_duration_s, visited, notes,
-                                 return_distance_m, return_duration_s, interaction_id)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
+                                 return_distance_m, return_duration_s, interaction_id, cancelled, cancel_follow_up_id)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)`,
         [tripId, day, s.sequence, s.kind, s.company_id || null, s.break_id || null,
          s.planned_arrival || null, s.planned_depart || null, s.duration_min,
          s.leg_distance_m ?? null, s.leg_duration_s ?? null, !!s.visited, s.notes ?? null,
-         s.return_distance_m ?? null, s.return_duration_s ?? null, s.interaction_id ?? null]);
+         s.return_distance_m ?? null, s.return_duration_s ?? null, s.interaction_id ?? null,
+         !!s.cancelled, s.cancel_follow_up_id ?? null]);
     }
     await c.query(TOTALS_SQL, [tripId]);
     return true;

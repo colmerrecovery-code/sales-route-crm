@@ -52,7 +52,7 @@ export const replanSchema = z.object({
   from_minutes: z.number().int().min(0).max(24 * 60).optional(),   // local wall clock
   return_home: z.boolean().optional(),
 });
-export const stopPatchSchema = z.object({ duration_min: z.number().int().positive().optional(), visited: z.boolean().optional(), notes: z.string().nullish(), day_number: z.number().int().positive().optional() });
+export const stopPatchSchema = z.object({ duration_min: z.number().int().positive().optional(), visited: z.boolean().optional(), cancelled: z.boolean().optional(), today: date.optional(), notes: z.string().nullish(), day_number: z.number().int().positive().optional() });
 export const breakSchema = z.object({
   kind: z.enum(['lunch', 'meeting', 'off_duty', 'other']).optional(), label: z.string().nullish(), starts_at: time,
   duration_min: z.number().int().positive().optional(), only_on_day: z.number().int().positive().nullish(),
@@ -129,7 +129,7 @@ async function addDriveHome(fitted, orderedCount, solved, finish) {
 export async function optimize(req, res) {
   const trip = await Trips.get(req.user.id, req.params.id);
   if (!trip) return notFound(res);
-  const customers = trip.stops.filter(s => s.kind === 'customer');
+  const customers = trip.stops.filter(s => s.kind === 'customer' && !s.cancelled);
   if (!customers.length) return res.status(400).json({ error: 'There are no stops on this trip yet.' });
   const missing = customers.filter(s => s.lat == null);
   if (missing.length) {
@@ -314,7 +314,8 @@ export async function replan(req, res) {
 
   const onDay = trip.stops.filter(s => s.day_number === day);
   const done = onDay.filter(s => s.kind === 'customer' && s.visited);
-  const left = onDay.filter(s => s.kind === 'customer' && !s.visited);
+  const left = onDay.filter(s => s.kind === 'customer' && !s.visited && !s.cancelled);
+  const cancelled = onDay.filter(s => s.kind === 'customer' && s.cancelled);
   if (!left.length) return res.status(400).json({ error: `Nothing left to re-plan on day ${day} — every stop is marked visited.` });
 
   const noPin = left.filter(s => s.lat == null);
@@ -362,6 +363,7 @@ export async function replan(req, res) {
     ...done.map(s => ({ ...s, sequence: seq++, visited: true, return_distance_m: null, return_duration_s: null })),
     ...fitted.map(s => ({ ...s, sequence: seq++, visited: false })),
     ...dropped.map(s => ({ ...s, sequence: seq++, visited: false, planned_arrival: null, planned_depart: null, leg_distance_m: null, leg_duration_s: null, return_distance_m: null, return_duration_s: null })),
+    ...cancelled.map(s => ({ ...s, sequence: seq++ })),
   ];
 
   const saved = await Trips.replaceDayStops(req.user.id, req.params.id, day, rows);
@@ -383,7 +385,7 @@ export async function getDirections(req, res) {
   const trip = await Trips.get(req.user.id, req.params.id);
   if (!trip) return notFound(res);
   const day = req.query.day ? Number(req.query.day) : null;
-  const stops = trip.stops.filter(s => s.kind === 'customer' && s.lat != null && (day == null || s.day_number === day));
+  const stops = trip.stops.filter(s => s.kind === 'customer' && !s.cancelled && s.lat != null && (day == null || s.day_number === day));
   if (!stops.length) return res.status(400).json({ error: 'No stops with locations for that day' });
   const start = await resolveStart(trip, req.user.id, stops[0]);
   const pts = [start, ...stops.map(s => ({ lat: s.lat, lng: s.lng }))];

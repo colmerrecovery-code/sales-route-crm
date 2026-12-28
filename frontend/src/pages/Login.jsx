@@ -29,6 +29,8 @@ export default function Login({ onLogin, initialMode, banner, initialEmail, viaI
   const [betaOpen, setBetaOpen] = useState(true);   // free testers agree to the daily emails
   useEffect(() => { api.betaStatus().then((r) => setBetaOpen(!!r.open)).catch(() => {}); }, []);
   const needsTips = betaOpen && !viaInvite;
+  /* Christmas Special: the offer someone tapped on stays in view while they sign up. */
+  const offer = mode === 'register' && needsTips && Date.now() < Date.parse('2027-01-01T00:00:00-05:00');
   useEffect(() => { if (mode === 'register' && !viaInvite) pixelPageView(); }, [mode, viaInvite]);
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
   const go = (m) => (e) => { e?.preventDefault(); setMode(m); setError(null); setNote(null); };
@@ -80,8 +82,15 @@ export default function Login({ onLogin, initialMode, banner, initialEmail, viaI
     <div className="login">
       <form className="card" onSubmit={submit}>
         <Lockup />
-        <h1>{title}</h1>
+        <h1>{offer ? 'Claim your free spot' : title}</h1>
         <p className="muted" style={{ marginTop: 0 }}>{intro}</p>
+        {offer && (
+          <div className="offer">
+            <b>Christmas Special: 20 free tester spots</b>
+            <span>30 days free from January 4. No credit card. Sign up by December 31.</span>
+            <span>3 more months free when you send feedback and subscribe.</span>
+          </div>
+        )}
         {banner}
         {/* Opened from the welcome email inside Gmail or the Google app: those
             can't add GoMichi to the Home Screen, so say so before they sign in. */}
@@ -124,7 +133,7 @@ export default function Login({ onLogin, initialMode, banner, initialEmail, viaI
             </label>
           )}
           {!(mode === 'forgot' && note) && (
-            <button className="btn primary block" disabled={busy}>{busy ? 'One moment…' : button}</button>
+            <button className="btn primary block" disabled={busy}>{busy ? 'One moment…' : offer ? 'Claim my free spot' : button}</button>
           )}
           {mode === 'login' && (
             <a href="#" className="link small" style={{ alignSelf: 'center', padding: '8px 0' }} onClick={go('forgot')}>Forgot your password?</a>

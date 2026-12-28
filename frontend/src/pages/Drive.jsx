@@ -47,7 +47,7 @@ export default function Drive({ user, onUserChange }) {
     return () => { document.removeEventListener('visibilitychange', again); lock?.release?.().catch(() => {}); };
   }, []);
 
-  const stops = route?.stops.filter((s) => s.kind === 'customer') || [];
+  const stops = route?.stops.filter((s) => s.kind === 'customer' && !s.cancelled) || [];
   const next = stops.find((s) => !s.visited) || null;
   const done = stops.filter((s) => s.visited).length;
 

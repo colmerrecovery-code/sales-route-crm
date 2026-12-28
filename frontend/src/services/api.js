@@ -210,6 +210,10 @@ export const api = {
   resummarizeAssessment: (id) => request('POST', `/assessments/${id}/summary`),
   deleteAssessment: (id) => request('DELETE', `/assessments/${id}`),
 
+  nearby: (q) => request('GET', `/nearby${qs(q)}`),
+  nearbyPlan: (body) => request('POST', '/nearby/plan', body),
+  nearbyAdd: (body) => request('POST', '/nearby/add', body),
+  teamUncovered: (today) => request('GET', `/team/uncovered?today=${today}`),
   trips: () => request('GET', '/trips'),
   trip: (id) => request('GET', `/trips/${id}`),
   createTrip: (d) => request('POST', '/trips', d),

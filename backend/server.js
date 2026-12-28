@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import nearbyRoutes from './routes/nearby.js';
 import path from 'node:path';
 import fs from 'node:fs';
 import express from 'express';
@@ -80,6 +81,7 @@ app.use('/api/billing', requireAuth, billingRoutes);
 app.use('/api/companies', requireAuth, requireActive, companyRoutes);
 app.use('/api/trips', requireAuth, requireActive, tripRoutes);
 app.use('/api/contacts', requireAuth, requireActive, contactRoutes);
+app.use('/api/nearby', requireAuth, requireActive, nearbyRoutes);
 app.use('/api/follow-ups', requireAuth, requireActive, followUpRoutes);
 app.use('/api/assessments', requireAuth, requireActive, assessmentRoutes);
 // Driving Mode's voice (Azure). Raw audio in, so it reads its own body.

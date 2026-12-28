@@ -257,6 +257,13 @@ export default function Landing({ currency }) {
   useEffect(() => { api.betaStatus().then((r) => setBeta(!!r.open)).catch(() => {}); }, []);
   /* Christmas Special: shown through December 31 (Toronto) while spots remain. */
   const xmas = beta && Date.now() < Date.parse('2027-01-01T00:00:00-05:00');
+  /* Phones: keep the sign-up button in reach once the top one has scrolled away. */
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 520);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
   return (
     <div className="lp">
       <header className="lp-top">
@@ -266,13 +273,14 @@ export default function Landing({ currency }) {
 
       <section className="lp-hero">
         <div className="lp-hero-txt">
+          {xmas && <div className="lp-offer">20 free tester spots &middot; Sign up by December 31</div>}
           <h1>The app that plans your day on the road, so you can sell more.</h1>
           <p>Routes, follow-ups, receipts and mileage, all on your phone. Built by a sales rep with 30 years on the road, for everyone who makes a living driving from one customer to the next.</p>
           <div className="lp-ctas">
-            <Link to="/signup" className="lp-btn lp-btn-big">{beta ? 'Try it free: beta testers wanted' : `Start now: ${solo} a month`}</Link>
+            <Link to="/signup" className="lp-btn lp-btn-big">{xmas ? 'Claim your free 30 days' : beta ? 'Try it free: beta testers wanted' : `Start now: ${solo} a month`}</Link>
             <a href="#savings" className="lp-btn lp-btn-ghost">How many hours will I save?</a>
           </div>
-          <p className="lp-small">{beta ? 'Free during the beta. No credit card needed.' : 'Cancel any time.'} Works on any phone, no app store needed.</p>
+          <p className="lp-small">{xmas ? '30 days free from January 4. No credit card needed.' : beta ? 'Free during the beta. No credit card needed.' : 'Cancel any time.'} Works on any phone, no app store needed.</p>
         </div>
         <img className="lp-hero-shot" src="/landing/today.jpg" alt="The GoMichi Today page on a phone" />
       </section>
@@ -395,6 +403,12 @@ export default function Landing({ currency }) {
         <Link to="/signup" className="lp-btn lp-btn-big">{beta ? 'Try it free' : 'Start now'}</Link>
         <p className="lp-small"><Link to="/login">Already have an account? Sign in</Link></p>
       </section>
+
+      {scrolled && (
+        <div className="lp-sticky">
+          <Link to="/signup" className="lp-btn lp-btn-big">{xmas ? 'Claim your free 30 days' : beta ? 'Try it free' : 'Start now'}</Link>
+        </div>
+      )}
 
       <footer className="lp-foot">
         <a href="/legal/terms">Terms</a> · <a href="/legal/privacy">Privacy</a> · accounts@colmercorp.com

@@ -89,7 +89,7 @@ async function plannedDays(ownerId, from, to) {
     `SELECT to_char(t.start_date + (s.day_number - 1), 'YYYY-MM-DD') AS day,
             round(sum(COALESCE(s.leg_distance_m, 0) + COALESCE(s.return_distance_m, 0)) / 1000.0)::int AS planned_km,
             string_agg(co.name || COALESCE(' (' || co.city || ')', ''), '; ' ORDER BY s.sequence)
-              FILTER (WHERE s.kind = 'customer') AS destinations
+              FILTER (WHERE s.kind = 'customer' AND NOT s.cancelled) AS destinations
        FROM trip_stops s
        JOIN road_trips t ON t.id = s.trip_id
        LEFT JOIN companies co ON co.id = s.company_id
