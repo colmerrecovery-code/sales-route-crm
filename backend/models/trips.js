@@ -277,6 +277,11 @@ export const TOTALS_SQL = `
 /** Replace all stops with a freshly scheduled list (inside a transaction). */
 export async function replaceStops(ownerId, tripId, scheduled, totals) {
   return withTransaction(async (c) => {
+    // A rebuild re-orders the stops; it must not forget what already happened.
+    const { rows: old } = await c.query(
+      `SELECT company_id, visited, notes, interaction_id FROM trip_stops
+        WHERE trip_id=$1 AND kind='customer' AND NOT cancelled`, [tripId]);
+    const was = new Map(old.map((o) => [o.company_id, o]));
     await c.query('DELETE FROM trip_stops WHERE trip_id=$1 AND NOT cancelled', [tripId]);
     // Cancelled visits move out of the way of the new numbering.
     await c.query(
@@ -285,11 +290,13 @@ export async function replaceStops(ownerId, tripId, scheduled, totals) {
     for (const s of scheduled) {
       await c.query(
         `INSERT INTO trip_stops (trip_id, day_number, sequence, kind, company_id, break_id, planned_arrival, planned_depart,
-                                 duration_min, leg_distance_m, leg_duration_s, return_distance_m, return_duration_s)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
+                                 duration_min, leg_distance_m, leg_duration_s, return_distance_m, return_duration_s,
+                                 visited, notes, interaction_id)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
         [tripId, s.day_number, s.sequence, s.kind, s.company_id || null, s.break_id || null, s.planned_arrival || null,
           s.planned_depart || null, s.duration_min, s.leg_distance_m ?? null, s.leg_duration_s ?? null,
-          s.return_distance_m ?? null, s.return_duration_s ?? null]);
+          s.return_distance_m ?? null, s.return_duration_s ?? null,
+          !!was.get(s.company_id)?.visited, was.get(s.company_id)?.notes ?? null, was.get(s.company_id)?.interaction_id ?? null]);
     }
     // `totals` from the router is no longer used: the total is always legs + drives home.
     await c.query(TOTALS_SQL, [tripId]);

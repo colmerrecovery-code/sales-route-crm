@@ -25,7 +25,7 @@ const geocodeOnMapbox = () => onMapbox() && MAPBOX_GEOCODING;
 
 const NOMINATIM = process.env.NOMINATIM_URL || 'https://nominatim.openstreetmap.org';
 const OSRM = process.env.OSRM_URL || 'https://router.project-osrm.org';
-const UA = process.env.NOMINATIM_USER_AGENT || 'gomichi-crm/1.0 (tcolmer6@gmail.com)';
+const UA = process.env.NOMINATIM_USER_AGENT || 'gomichi-crm/1.0 (troy@colmercorp.com)';
 const PHOTON = process.env.PHOTON_URL || 'https://photon.komoot.io';
 
 /** Which service is actually in use — surfaced in diagnostics and the UI. */
