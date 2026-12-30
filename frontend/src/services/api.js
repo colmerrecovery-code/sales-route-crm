@@ -137,6 +137,7 @@ export const api = {
   updateMileage: (id, d) => request('PATCH', `/mileage/${id}`, d),
   deleteMileage: (id) => request('DELETE', `/mileage/${id}`),
   readOdometer: (photo) => request('POST', '/mileage/read-odometer', photo),
+  assistantStatus: () => request('GET', '/assistant'),
   askGoMichi: (d) => request('POST', '/assistant/ask', d),
   voiceAsk: (text, today) => request('POST', '/voice/ask', { text, today }),
   startCheckout: (currency, offer) => request('POST', '/billing/checkout', { currency, offer }),

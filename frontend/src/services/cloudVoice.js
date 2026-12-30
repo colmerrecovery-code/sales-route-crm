@@ -80,7 +80,7 @@ function toWav16k(chunks, rate) {
 }
 
 /** Record until a pause, then return the words (lower-case), or '' for silence. */
-export async function listen({ onState } = {}) {
+export async function listen({ onState, path = '/voice/listen', keepCase = false, maxMs = 12000, button = 'Talk' } = {}) {
   stopSpeaking();
   const ac = ctx || unlock();
   if (!ac) throw Object.assign(new Error('Sound isn’t available here.'), { fallback: true });
@@ -91,7 +91,7 @@ export async function listen({ onState } = {}) {
   } catch (e) {
     session('playback');
     if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')) {
-      throw new Error('GoMichi needs the microphone. Tap Talk again and choose Allow.');
+      throw new Error(`GoMichi needs the microphone. Tap ${button} again and choose Allow.`);
     }
     throw Object.assign(new Error('The microphone isn’t available.'), { fallback: true });
   }
@@ -127,7 +127,7 @@ export async function listen({ onState } = {}) {
       if (loud) { spoke = true; lastVoice = now; }
       if (spoke && now - lastVoice > 1200) return finish(true);     // a pause: done
       if (!spoke && now - started > 7000) return finish(false);     // nothing said
-      if (now - started > 12000) return finish(true);               // long enough
+      if (now - started > maxMs) return finish(true);                // long enough
     };
     src.connect(proc);
     proc.connect(ac.destination);   // a script processor only runs when connected; it outputs silence
@@ -136,17 +136,20 @@ export async function listen({ onState } = {}) {
   if (!words) return '';
   onState?.('thinking');
   try {
-    const r = await fetch(`${API_BASE}/voice/listen`, { method: 'POST', headers: { ...authHeader(), 'Content-Type': 'audio/wav' }, body: words });
+    const r = await fetch(`${API_BASE}${path}`, { method: 'POST', headers: { ...authHeader(), 'Content-Type': 'audio/wav' }, body: words });
     if (!r.ok) throw new Error(String(r.status));
     const { text } = await r.json();
-    return String(text || '').replace(/[.!?]+$/, '').trim().toLowerCase();
+    const said = String(text || '').trim();
+    return keepCase ? said : said.replace(/[.!?]+$/, '').trim().toLowerCase();
   } catch {
     markDown();
-    throw new Error('No signal for the voice service. Tap Talk to try again.');
+    throw new Error(`No signal for the voice service. Tap ${button} to try again.`);
   }
 }
 
 export function stopListening() { if (rec) rec.cancel(); }
+/** Stop now and use what was said so far. */
+export function finishListening() { if (rec) rec.stop(); }
 
 /* ---------- talking ---------- */
 

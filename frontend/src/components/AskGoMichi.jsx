@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, localDay } from '../services/api.js';
 import { phoneKind } from '../pages/Phone.jsx';
+import { listen, unlock, finishListening, stopListening } from '../services/cloudVoice.js';
 
-/* Ask GoMichi (Dec 29 2026): type a question, read the answer.
-   GoMichi never talks or listens. On a phone, the keyboard's own microphone
-   lets the rep speak the question instead of typing it, when parked. */
+/* Ask GoMichi (Dec 29 2026): type or speak a question, read the answer.
+   "Tap to speak" records the question (Azure turns it into words) and sends it.
+   GoMichi never talks back: answers are always in writing. */
 
 const IDEAS = ['What\u2019s left on today\u2019s route?', 'Who\u2019s most overdue for a visit?', 'What follow-ups are due this week?', 'How do I handle "your price is too high"?'];
 const tz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return undefined; } };
@@ -17,6 +18,35 @@ export default function AskGoMichi() {
   const box = useRef(null);
   const end = useRef(null);
   const onPhone = phoneKind() !== 'computer';
+  const [canSpeak, setCanSpeak] = useState(false);
+  const [mic, setMic] = useState(null);   // null | 'listening' | 'hearing'
+
+  useEffect(() => {
+    if (!navigator.mediaDevices?.getUserMedia) return;
+    api.assistantStatus().then((d) => setCanSpeak(!!d?.listen)).catch(() => {});
+    return () => stopListening();
+  }, []);
+
+  async function speak() {
+    if (mic === 'listening') { finishListening(); return; }   // tapped again: done talking
+    if (mic || busy) return;
+    setError(null);
+    unlock();                       // an iPhone only allows the microphone inside the tap
+    setMic('listening');
+    try {
+      const said = await listen({
+        path: '/assistant/listen', keepCase: true, maxMs: 20000, button: 'Tap to speak',
+        onState: (st) => st === 'thinking' && setMic('hearing'),
+      });
+      setMic(null);
+      if (!said) { setError('I didn\u2019t catch that. Tap the microphone and try again, close to the phone.'); return; }
+      setQ(said);
+      await ask(said);
+    } catch (e) {
+      setMic(null);
+      setError(e.message || 'The microphone didn\u2019t work. Please type your question.');
+    }
+  }
 
   useEffect(() => { if (talk.length) end.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, [talk]);
 
@@ -63,6 +93,14 @@ export default function AskGoMichi() {
         </div>
       )}
 
+      {canSpeak && (
+        <button type="button" className={`btn block ask-mic${mic === 'listening' ? ' on' : ''}`} onClick={speak} disabled={mic === 'hearing' || busy}
+          aria-label={mic === 'listening' ? 'Stop listening and ask' : 'Tap to speak your question'}>
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 10a7 7 0 0 0 14 0" /><path d="M12 17v4" /></svg>
+          {mic === 'listening' ? 'Listening\u2026 tap when done' : mic === 'hearing' ? 'Getting your words\u2026' : 'Tap to speak'}
+        </button>
+      )}
+
       <form className="ask-form" onSubmit={(e) => { e.preventDefault(); ask(); }}>
         <textarea ref={box} className="input" rows={2} value={q} maxLength={500}
           placeholder={talk.length ? 'Ask a follow-up question\u2026' : 'Type your question here\u2026'}
@@ -76,7 +114,7 @@ export default function AskGoMichi() {
       </form>
       {error && <div className="error small" role="alert">{error}</div>}
       {onPhone && (
-        <p className="small muted ask-tip">Parked? Tap the 🎤 on your keyboard to speak your question instead of typing. Never use it while driving.</p>
+        <p className="small muted ask-tip">{canSpeak ? 'Speak or type your question when parked. Never while driving.' : 'Parked? Tap the 🎤 on your keyboard to speak your question instead of typing. Never use it while driving.'}</p>
       )}
     </div>
   );

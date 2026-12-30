@@ -3,11 +3,13 @@
  *
  * POST /api/assistant/ask  { question, today: 'YYYY-MM-DD', tz, history: [{q,a}] }
  * GET  /api/assistant      whether it's switched on, and today's count
+ * POST /api/assistant/listen a short WAV of the rep's question in, the words out
+ *                          (Microsoft Azure speech-to-text; GoMichi never speaks)
  *
  * No voice: Troy dropped GoMichi's talking voice. On a phone the keyboard's
  * own microphone lets the rep speak the question when parked.
  */
-import { Router } from 'express';
+import express, { Router } from 'express';
 import { z } from 'zod';
 import { query } from '../config/db.js';
 import { validate } from '../middleware/validate.js';
@@ -113,7 +115,44 @@ async function gather(owner, today, tz, question) {
 
 r.get('/', async (req, res) => {
   const { rows: [u] } = await query('SELECT questions FROM ai_usage WHERE user_id = $1 AND day = CURRENT_DATE', [req.user.id]);
-  res.json({ ready: aiReady(), used_today: u?.questions || 0, daily_limit: LIMIT() });
+  res.json({ ready: aiReady(), listen: !!AZ_KEY(), used_today: u?.questions || 0, daily_limit: LIMIT() });
+});
+
+/* "Tap to speak" (Troy, Dec 29 2026): the phone records the question and
+   Azure turns it into words. Same Azure resource as Driving Mode (free tier).
+   Listening only: answers are always shown in writing. */
+const AZ_KEY = () => (process.env.AZURE_SPEECH_KEY || '').replace(/\s+/g, '');
+const AZ_REGION = () => (process.env.AZURE_SPEECH_REGION || 'canadacentral').trim().toLowerCase();
+const heard = new Map();   // per-rep daily cap, a safety net kept in memory
+const mayListen = (id) => {
+  const k = `${id}|${new Date().toISOString().slice(0, 10)}`;
+  if (heard.size > 5000) heard.clear();
+  heard.set(k, (heard.get(k) || 0) + 1);
+  return heard.get(k) <= Number(process.env.LISTEN_DAILY_LIMIT || 150);
+};
+
+r.post('/listen', express.raw({ type: () => true, limit: '3mb' }), async (req, res) => {
+  if (!AZ_KEY()) return res.status(503).json({ error: 'Speaking your question is not switched on yet. Please type it.' });
+  if (!mayListen(req.user.id)) return res.status(429).json({ error: 'That\u2019s today\u2019s limit for spoken questions. Please type it.' });
+  if (!req.body?.length) return res.json({ text: '' });
+  const url = `https://${AZ_REGION()}.stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1?language=en-CA&format=simple&profanity=raw`;
+  let az;
+  try {
+    az = await fetch(url, {
+      method: 'POST',
+      headers: { 'Ocp-Apim-Subscription-Key': AZ_KEY(), 'Content-Type': 'audio/wav; codecs=audio/pcm; samplerate=16000', Accept: 'application/json' },
+      body: req.body, signal: AbortSignal.timeout(20000),
+    });
+  } catch (e) {
+    console.error('Ask listen: Azure unreachable -', e.message);
+    return res.status(502).json({ error: 'Voice service unavailable.' });
+  }
+  if (!az.ok) {
+    console.error('Ask listen: Azure said', az.status, `region=${AZ_REGION()} keyLength=${AZ_KEY().length}`, (await az.text()).slice(0, 300));
+    return res.status(502).json({ error: 'Voice service unavailable.' });
+  }
+  const out = await az.json().catch(() => ({}));
+  res.json({ text: out.RecognitionStatus === 'Success' ? (out.DisplayText || '') : '' });
 });
 
 r.post('/ask', validate(schema), async (req, res) => {

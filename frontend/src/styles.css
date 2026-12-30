@@ -674,3 +674,7 @@ html[data-theme="light"] .logo-on-dark { display: none !important; }
 .ask-q { justify-self: end; max-width: 88%; background: var(--cyan); color: var(--ink-on-accent); padding: 10px 14px; border-radius: 16px 16px 4px 16px; font-weight: 600; }
 .ask-a { max-width: 96%; background: var(--card-2); border: 1px solid var(--line); padding: 12px 14px; border-radius: 16px 16px 16px 4px; white-space: pre-wrap; line-height: 1.5; font-size: 16px; }
 .ask-tip { margin: 10px 0 0; }
+.ask-mic { margin-top: 10px; min-height: 56px; font-size: 18px; background: var(--navy, #05223f); border-color: var(--navy, #05223f); color: #fff; }
+.ask-mic:hover { filter: brightness(1.15); background: var(--navy, #05223f); }
+.ask-mic.on { background: #d63031; border-color: #d63031; animation: askpulse 1.2s ease-in-out infinite; }
+@keyframes askpulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(214, 48, 49, .45); } 50% { box-shadow: 0 0 0 10px rgba(214, 48, 49, 0); } }
