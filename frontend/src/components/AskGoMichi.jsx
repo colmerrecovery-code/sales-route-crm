@@ -21,8 +21,15 @@ export default function AskGoMichi() {
   useEffect(() => { if (talk.length) end.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, [talk]);
 
   async function ask(text) {
-    const question = (text ?? q).trim();
-    if (!question || busy) return;
+    /* Read the box itself, not only React's copy: words put in by the phone
+       keyboard's microphone can reach the box before React hears about them. */
+    const question = (text ?? (box.current?.value || q)).trim();
+    if (busy) return;
+    if (!question) {
+      setError('Type your question in the box first, or tap one of the questions above.');
+      box.current?.focus();
+      return;
+    }
     setBusy(true); setError(null);
     try {
       const { answer } = await api.askGoMichi({ question, today: localDay(), tz: tz(), history: talk.slice(-3) });
@@ -59,10 +66,11 @@ export default function AskGoMichi() {
       <form className="ask-form" onSubmit={(e) => { e.preventDefault(); ask(); }}>
         <textarea ref={box} className="input" rows={2} value={q} maxLength={500}
           placeholder={talk.length ? 'Ask a follow-up question\u2026' : 'Type your question here\u2026'}
-          onChange={(e) => setQ(e.target.value)}
+          onChange={(e) => { setQ(e.target.value); if (error) setError(null); }}
+          onInput={(e) => setQ(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !onPhone) { e.preventDefault(); ask(); } }}
           aria-label="Your question for GoMichi" />
-        <button className="btn primary block" type="submit" disabled={busy || !q.trim()}>
+        <button className="btn primary block" type="submit" disabled={busy}>
           {busy ? 'GoMichi is thinking\u2026' : 'Ask'}
         </button>
       </form>
