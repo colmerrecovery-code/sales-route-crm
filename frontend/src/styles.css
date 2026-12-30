@@ -663,3 +663,14 @@ html[data-theme="light"] .logo-on-dark { display: none !important; }
 .stop.cancelled { opacity: .55; }
 .stop.cancelled .name { text-decoration: line-through; }
 .stop .actions { flex-wrap: wrap; }
+
+/* Ask GoMichi (Dec 29 2026) */
+.ask-card textarea.input { width: 100%; font-size: 17px; line-height: 1.4; resize: vertical; min-height: 64px; }
+.ask-form { display: grid; gap: 10px; margin-top: 10px; }
+.ask-ideas { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 2px; }
+.ask-ideas .chip { min-height: 40px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card-2); color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer; text-align: left; }
+.ask-ideas .chip:hover { border-color: var(--cyan); }
+.ask-pair { margin: 12px 0; display: grid; gap: 8px; }
+.ask-q { justify-self: end; max-width: 88%; background: var(--cyan); color: var(--ink-on-accent); padding: 10px 14px; border-radius: 16px 16px 4px 16px; font-weight: 600; }
+.ask-a { max-width: 96%; background: var(--card-2); border: 1px solid var(--line); padding: 12px 14px; border-radius: 16px 16px 16px 4px; white-space: pre-wrap; line-height: 1.5; font-size: 16px; }
+.ask-tip { margin: 10px 0 0; }

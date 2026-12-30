@@ -24,6 +24,7 @@ import { startLessonJobs } from './services/lessons.js';
 import expenseRoutes from './routes/expenses.js';
 import mileageRoutes from './routes/mileage.js';
 import voiceRoutes from './routes/voice.js';
+import assistantRoutes from './routes/assistant.js';
 import billingRoutes, { webhook as stripeWebhook, requireActive } from './routes/billing.js';
 import { fileURLToPath } from 'node:url';
 import { requireAuth } from './middleware/auth.js';
@@ -84,6 +85,8 @@ app.use('/api/contacts', requireAuth, requireActive, contactRoutes);
 app.use('/api/nearby', requireAuth, requireActive, nearbyRoutes);
 app.use('/api/follow-ups', requireAuth, requireActive, followUpRoutes);
 app.use('/api/assessments', requireAuth, requireActive, assessmentRoutes);
+// Ask GoMichi: typed questions to the AI assistant (no voice).
+app.use('/api/assistant', requireAuth, requireActive, assistantRoutes);
 // Driving Mode's voice (Azure). Raw audio in, so it reads its own body.
 // Hidden for now (Dec 19 2026): only served when DRIVING_MODE=on in Render.
 if (process.env.DRIVING_MODE === 'on') app.use('/api/voice', requireAuth, requireActive, voiceRoutes);

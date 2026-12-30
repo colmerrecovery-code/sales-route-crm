@@ -11,6 +11,7 @@ import { IconCheck, IconClock, IconFlame, IconMail, IconNav, IconPhone, IconRefr
 import { DRIVING_MODE } from '../services/features.js';
 import { navUrl, routeUrl, routeCount } from '../services/nav.js';
 import Nearby from '../components/Nearby.jsx';
+import AskGoMichi from '../components/AskGoMichi.jsx';
 
 export default function Dashboard({ user, onSignOut, onUserChange }) {
   const [account, setAccount] = useState(false);
@@ -186,6 +187,8 @@ export default function Dashboard({ user, onSignOut, onUserChange }) {
       )}
 
       <Nearby route={todayRoute} user={user} onAdded={loadTrips} />
+
+      <AskGoMichi />
 
       {todayRoute && (
         <div className="card" style={{ marginBottom: 14 }}>
