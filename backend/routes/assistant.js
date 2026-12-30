@@ -24,6 +24,8 @@ const schema = z.object({
   question: z.string().trim().min(1, 'Type a question first.').max(500, 'Please keep it under 500 characters.'),
   today: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   tz: z.string().max(60).optional(),
+  lat: z.number().min(-90).max(90).optional(),
+  lng: z.number().min(-180).max(180).optional(),
   history: z.array(z.object({ q: z.string().max(500), a: z.string().max(3000) })).max(3).optional(),
 });
 
@@ -33,7 +35,7 @@ const STOP = new Set('the and for with who what when where which how many much a
 
 /* Everything the assistant may know, as plain lines. Kept compact: a few
    thousand words at most, so an answer costs a fraction of a cent. */
-async function gather(owner, today, tz, question) {
+async function gather(owner, today, tz, question, here) {
   const wd = new Date(`${today}T12:00:00Z`).toLocaleDateString('en-CA', { weekday: 'long', timeZone: 'UTC' });
   const L = [`Today is ${wd}, ${today}.`];
 
@@ -84,6 +86,29 @@ async function gather(owner, today, tz, question) {
   if (late.length) {
     L.push('\nMost overdue customers (longest overdue first, up to 80):');
     for (const c of late) L.push(`- ${c.name}${c.city ? ', ' + c.city : ''} (${TIER[c.tier]}): last contact ${c.last || 'never'}, was due ${c.due}`);
+  }
+
+  /* Where the rep is now, for "near me" questions: the closest customers,
+     the same picks as Nearby (overdue first, then never contacted). */
+  if (here) {
+    const { rows: near } = await query(`
+      SELECT c.name, c.city, cu.tier, to_char(cu.last_contact_at,'YYYY-MM-DD') last, cu.next_touch_due::text due,
+             round((ST_Distance(c.location, ST_SetSRID(ST_MakePoint($3,$4),4326)::geography) / 1000)::numeric, 1) km
+        FROM companies c LEFT JOIN customers cu ON cu.company_id = c.id
+       WHERE c.owner_id = $1 AND c.location IS NOT NULL
+         AND ST_DWithin(c.location, ST_SetSRID(ST_MakePoint($3,$4),4326)::geography, 30000)
+       ORDER BY CASE WHEN cu.next_touch_due <= $2::date THEN 0 WHEN cu.last_contact_at IS NULL THEN 1 ELSE 2 END,
+                c.location <-> ST_SetSRID(ST_MakePoint($3,$4),4326)::geography
+       LIMIT 40`, [owner, today, here.lng, here.lat]);
+    L.push(near.length
+      ? '\nCustomers within 30 km of where the rep is right now (overdue first, then never contacted, then the rest; closest first within each), straight-line distance:'
+      : '\nCustomers within 30 km of where the rep is right now: none.');
+    for (const c of near) {
+      const why = c.due && c.due <= today ? `OVERDUE (was due ${c.due})` : !c.last ? 'never contacted' : `last contact ${c.last}`;
+      L.push(`- ${c.name}${c.city ? ', ' + c.city : ''} (${TIER[c.tier] || 'no kind set'}): ${c.km} km away, ${why}`);
+    }
+  } else {
+    L.push('\nWhere the rep is right now: not known (the phone did not share its location).');
   }
 
   /* Customers the question names, by company or city, with their history. */
@@ -168,7 +193,8 @@ r.post('/ask', validate(schema), async (req, res) => {
   }
   try {
     const { question, today, history } = req.body;
-    const data = await gather(owner, today, zone(req.body.tz), question);
+    const here = Number.isFinite(req.body.lat) && Number.isFinite(req.body.lng) ? { lat: req.body.lat, lng: req.body.lng } : null;
+    const data = await gather(owner, today, zone(req.body.tz), question, here);
     const answer = await askAssistant({ rep: req.user.name, question, data, history });
     res.json({ answer });
   } catch (e) {

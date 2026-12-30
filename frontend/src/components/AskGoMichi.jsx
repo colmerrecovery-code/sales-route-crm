@@ -8,6 +8,15 @@ import { listen, unlock, finishListening, stopListening } from '../services/clou
    GoMichi never talks back: answers are always in writing. */
 
 const IDEAS = ['What\u2019s left on today\u2019s route?', 'Who\u2019s most overdue for a visit?', 'What follow-ups are due this week?', 'How do I handle "your price is too high"?'];
+/* "Near me" questions send where the phone is, so GoMichi can say what's close.
+   Only for those questions, and quietly skipped if the phone won't say. */
+const NEAR = /\b(near|nearby|close|closest|around|here|area|on my way|this way|by me|where i am)\b/i;
+const where = () => new Promise((resolve) => {
+  if (!navigator.geolocation) return resolve(null);
+  navigator.geolocation.getCurrentPosition(
+    (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
+    () => resolve(null), { enableHighAccuracy: true, timeout: 8000, maximumAge: 120000 });
+});
 const tz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return undefined; } };
 
 export default function AskGoMichi() {
@@ -62,7 +71,8 @@ export default function AskGoMichi() {
     }
     setBusy(true); setError(null);
     try {
-      const { answer } = await api.askGoMichi({ question, today: localDay(), tz: tz(), history: talk.slice(-3) });
+      const here = NEAR.test(question) ? await where() : null;
+      const { answer } = await api.askGoMichi({ question, today: localDay(), tz: tz(), history: talk.slice(-3), ...(here || {}) });
       setTalk((t) => [...t, { q: question, a: answer }].slice(-6));
       setQ('');
       box.current?.blur();
